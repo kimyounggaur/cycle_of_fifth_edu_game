@@ -3,12 +3,46 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { makeSheet, STAGES } from "@/engine";
 import { ClockBoard } from "@/ui/ClockBoard";
-import { labelSecond, postModel, preModel } from "@/ui/clockModel";
+import { labelSecond, majorModel, postModel, preModel } from "@/ui/clockModel";
+import { boardOf, chainLength, startStageRun } from "@/game/run";
 import { Odo } from "@/ui/Odo";
 import { KeyboardStrip } from "@/ui/KeyboardStrip";
 import { Staff } from "@/ui/Staff";
 
 const SIZES = [236, 300, 360, 420];
+
+describe("바늘과 진행을 읽는 법", () => {
+  it("자정은 두 바늘 모두 12시로 읽고, 단조 문제는 풀이 때만 장조와 단조를 함께 밝힌다", () => {
+    expect(majorModel(0).handAria).toBe("큰 바늘 12시, C장조");
+    expect(majorModel(-3).smallAria).toBe("작은 바늘 12시, C단조");
+    const q = makeSheet("3-2", 0).questions[3];
+    expect(preModel(q, undefined, false)?.smallAria).toBeNull();
+    const post = postModel(q, undefined)!;
+    expect(post.handAria).toBe("큰 바늘 4시, E장조");
+    expect(post.smallAria).toBe("작은 바늘 7시, C♯단조");
+    expect(post.accentMinor).toBe(true);
+  });
+
+  it("장조의 답을 공개할 때 나란한 단조도 보여 준다", () => {
+    const q = makeSheet("2-1", 0).questions[0];
+    const post = postModel(q, undefined)!;
+    expect(post.handAria).toBe("큰 바늘 1시, G장조");
+    expect(post.smallAria).toBe("작은 바늘 4시, E단조");
+    expect(post.accentMinor).toBe(false);
+  });
+
+  it("D장조의 V7을 풀이할 때 A7과 D가 울리는 차례대로만 불이 켜진다", () => {
+    const run = startStageRun("5-1", 0);
+    const judged = { ...run, index: 2, q: { ...run.q, outcome: "first" as const } };
+    expect(chainLength(judged)).toBe(2);
+    expect(boardOf(judged, 0).model?.litMajor).toEqual([]);
+    expect(boardOf(judged, 1).model?.litMajor).toEqual([3]);
+    expect(boardOf(judged, 2).model?.litMajor).toEqual([3, 2]);
+    expect(boardOf(judged, 2).model?.correct).toEqual([3]);
+    // 이미 두 화음 중 하나를 제시한 진행도 소리가 시작되기 전에는 불을 거둔다.
+    expect(boardOf({ ...judged, index: 5 }, 0).model?.litMajor).toEqual([]);
+  });
+});
 
 function checkMarkup(html: string, where: string) {
   expect(html, where).not.toMatch(/NaN|undefined|Infinity/);

@@ -46,6 +46,7 @@ export function Play({ run, serial, reduceSetting, koNames }: { run: Run; serial
 
   const exitAsk = useGame((x) => x.exitAsk);
   const noteOpen = useGame((x) => x.noteOpen);
+  const metLala = useGame((x) => x.save.meets.includes(3));
 
   // 소리 (11-2): 문제가 나올 때, 맞혔을 때, 처음 틀렸을 때, 정답을 보여 줄 때. 무엇을 울릴지는 cueFor가 정한다.
   // 새 소리 앞에서는 남은 소리를 끊는다(앞 문제의 진행이 다음 문제로 넘어가 울리지 않게)
@@ -141,6 +142,7 @@ export function Play({ run, serial, reduceSetting, koNames }: { run: Run; serial
                     g().tray(i);
                   }}
                   koNames={koNames}
+                  showLala={metLala || run.floor >= 3}
                   reduceMotion={reduce}
                   appear={judged}
                 />
@@ -160,9 +162,9 @@ export function Play({ run, serial, reduceSetting, koNames }: { run: Run; serial
       </div>
 
       <div className="hintbox">
-        <button type="button" className="odobtn" aria-label="오도">
+        <div className="odobtn" aria-hidden="true">
           <Odo size={48} />
-        </button>
+        </div>
         <HintBody hint={hintOf(run)} fitKey={`${vp.w}x${vp.h}`} />
       </div>
 

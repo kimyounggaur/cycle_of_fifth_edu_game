@@ -6,7 +6,7 @@ import { F } from "@/engine/copy";
 import { fromKey, STAGE_KEYS } from "@/game/ids";
 import { noLinks, parseLinks } from "@/game/links";
 import type { Links } from "@/game/links";
-import { applyResult, bumpRound, firstStageOf, isStageOpen, markMeet, meetOfStage, needsMeet, newlyOpened, reviewKey, roundOf, stageTitle, weakSlots } from "@/game/progress";
+import { applyResult, bumpRound, firstStageOf, isStageOpen, markMeet, meetOfStage, needsMeet, newlyOpened, reviewKey, roundOf, stageTitle, starsOf, weakSlots } from "@/game/progress";
 import * as R from "@/game/run";
 import type { Run, RunResult } from "@/game/run";
 import { browserStorage, defaultSave, eraseSave, loadSave, writeSave } from "@/game/save";
@@ -85,6 +85,9 @@ export interface GameState {
 
 /** 지금 쓰는 설정: 수업 링크가 소리를 끈 채로 시작하게 했으면 그것이 이긴다(저장한 설정은 바꾸지 않는다) */
 export const effectiveSound = (s: Pick<GameState, "save" | "links">): boolean => !s.links.soundOff && s.save.settings.sound;
+
+/** 한 바퀴 연습은 5-2를 마치면 열린다. 수업 링크로 층만 연 경우는 제외한다(4-4). */
+export const canPlayLap = (s: Pick<GameState, "save">): boolean => starsOf(s.save, "5-2") >= 1;
 
 export const useGame = create<GameState>()((set, get) => {
   /** 기록을 바꾸고 적는다. 못 적어도 그대로 놀 수 있다 */
@@ -178,7 +181,8 @@ export const useGame = create<GameState>()((set, get) => {
       const key = reviewKey(floor);
       const round = links.seed ?? roundOf(save, key);
       if (links.seed === null) commit(bumpRound(save, key));
-      const run = R.startReviewRun(floor, round, weakSlots(save, floor));
+      // 수업용 회차는 모든 학생에게 같은 문제지를 준다(13-3). 평소에는 각자 덜 익힌 슬롯을 우선한다(R-14).
+      const run = R.startReviewRun(floor, round, links.seed === null ? weakSlots(save, floor) : []);
       set({ run: effectiveSound(get()) ? run : R.withSoundNotice(run), serial: get().serial + 1, result: null, screen: "play", exitAsk: false, noteOpen: false });
     },
 

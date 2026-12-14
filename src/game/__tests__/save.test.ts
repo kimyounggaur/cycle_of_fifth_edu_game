@@ -38,7 +38,8 @@ describe("기록 읽고 쓰기 (13-1)", () => {
       JSON.stringify({ ...defaultSave(), rounds: { "review-9": 1 } }),
       JSON.stringify({ ...defaultSave(), slots: { "1-1/9": true } }),
       JSON.stringify({ ...defaultSave(), slots: { "1-1/1": "yes" } }),
-      JSON.stringify({ ...defaultSave(), bells: [7] }),
+      JSON.stringify({ ...defaultSave(), bells: [6] }),
+      JSON.stringify({ ...defaultSave(), meets: [6] }),
       JSON.stringify({ ...defaultSave(), meets: ["1"] }),
       JSON.stringify({ ...defaultSave(), settings: { sound: 1, koNames: true, reduceMotion: null } }),
       JSON.stringify({ ...defaultSave(), settings: { sound: true, koNames: true } }),
@@ -56,6 +57,17 @@ describe("기록 읽고 쓰기 (13-1)", () => {
     expect(writeSave(throwing, defaultSave())).toBe(false);
     expect(writeSave(null, defaultSave())).toBe(false);
     expect(eraseSave(throwing)).toBe(false);
+  });
+
+  it("저장 공간이 가득 차도 기존 별을 읽고 기록을 지울 수 있다", () => {
+    const st = memory();
+    writeSave(st, { ...defaultSave(), stars: { "1-1": 3 } });
+    const full = { ...st, setItem: () => { throw new Error("QuotaExceededError"); } };
+    const { save, ok } = loadSave(full);
+    expect(ok).toBe(false);
+    expect(save.stars["1-1"]).toBe(3);
+    expect(eraseSave(full)).toBe(true);
+    expect(loadSave(full).save).toEqual(defaultSave());
   });
 
   it("기록 지우기", () => {

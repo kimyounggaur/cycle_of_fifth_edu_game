@@ -61,6 +61,8 @@ b, strong { font-weight: 400; }
 
 /* 화면 바깥틀: 가운데 480px 기둥, 높이는 화면 높이(100dvh) */
 #odo-app { position: relative; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; }
+#odo-app > :is(.title-box, .shell, #play, #meet, .result-box) { animation: odo-fadein 200ms ease-out; }
+#odo-app.reduce-motion > :is(.title-box, .shell, #play, #meet, .result-box) { animation-duration: 150ms; }
 
 /* ───────── 시계판 ───────── */
 .board { display: block; margin: 0 auto; max-width: 100%; touch-action: manipulation; overflow: visible; }
@@ -74,12 +76,14 @@ b, strong { font-weight: 400; }
 .rot { transition: transform 400ms ease-in-out; will-change: transform; }
 .rot.pop { animation: odo-fadein 300ms ease-out both; }
 .drop { animation: odo-fadein 250ms ease-out both; }
+.plate-light { animation: odo-fadein 150ms ease-out; }
 @keyframes odo-fadein { from { opacity: 0; } to { opacity: 1; } }
 .staff, .ruler { display: block; max-width: 100%; }
 .staff .clef, .staff .acc { font-family: var(--font-body); font-weight: 400; }
 .odo { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
+  #odo-app > :is(.title-box, .shell, #play, #meet, .result-box) { animation-duration: 150ms; }
   .rot { transition: none; }
   .rot.pop, .drop { animation-duration: 150ms; }
 }
@@ -111,7 +115,7 @@ b, strong { font-weight: 400; }
 .floor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .floor-head h2 { margin: 0; font: 400 18px/1.2 var(--font-title); color: var(--navy); }
 .topcard .floor-head { justify-content: center; }
-.meet { flex: 0 0 auto; height: 38px; min-width: 76px; padding: 0 14px; border-radius: 19px; border: 2px solid var(--navy); background: var(--panel); color: var(--navy); font: 400 16px/1 var(--font-title); }
+.meet { flex: 0 0 auto; height: 44px; min-width: 76px; padding: 0 14px; border-radius: 22px; border: 2px solid var(--navy); background: var(--panel); color: var(--navy); font: 400 16px/1 var(--font-title); }
 .meet:disabled { background: var(--off-btn); border-color: var(--off-btn); color: var(--off-text); cursor: default; }
 .stage-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .stage-row.one { grid-template-columns: minmax(0, 1fr); }
@@ -144,7 +148,7 @@ b, strong { font-weight: 400; }
   row-gap: var(--gap); padding: calc(var(--pad) / 2) 8px; overflow: hidden;
 }
 .top { display: flex; align-items: center; gap: 6px; min-height: 0; }
-.chip { height: 100%; min-width: 44px; padding: 0 10px; border-radius: 12px; border: 2px solid var(--navy); background: var(--panel); color: var(--navy); font: 400 var(--fs-main)/1 var(--font-title); white-space: nowrap; }
+.chip { height: 100%; min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 12px; border: 2px solid var(--navy); background: var(--panel); color: var(--navy); font: 400 var(--fs-main)/1 var(--font-title); white-space: nowrap; }
 .chip.off { background: var(--off-btn); border-color: var(--off-btn); color: var(--off-text); }
 .chip.on { background: var(--gold); border-color: var(--gold-line); color: var(--ink); }
 .dots { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: center; gap: 6px; }
@@ -153,7 +157,7 @@ b, strong { font-weight: 400; }
 .dot.done { background: var(--soft); }
 .dot.good { background: var(--gold); border-color: var(--gold-line); }
 .retry-label { flex: 1; min-width: 0; text-align: center; font: 400 var(--fs-main)/1 var(--font-title); color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.narrow .chip { padding: 0 8px; min-width: 40px; }
+.narrow .chip { padding: 0 8px; }
 .narrow .dots { gap: 4px; }
 .narrow .dot { width: 9px; height: 9px; }
 

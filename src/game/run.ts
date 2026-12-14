@@ -4,7 +4,7 @@ import { boardView, judge, lantern, makeReview, makeSheet, retryQuestions, revea
 import type { Answer, Hour, Question, Sheet, Slot } from "@/engine";
 import { F, L } from "@/engine/copy";
 import { toKey } from "./ids";
-import { postModel, preModel } from "@/ui/clockModel";
+import { playbackPath, postModel, preModel } from "@/ui/clockModel";
 import type { ClockModel } from "@/ui/clockModel";
 import type { ClockMarks } from "@/ui/ClockBoard";
 
@@ -414,6 +414,7 @@ export function boardOf(run: Run, chainK?: number): BoardOf {
   if (isJudged(run)) {
     const model = postModel(q, slot, chainK);
     const marks: ClockMarks = {};
+    if (q.type === "Q-01" && model) marks.fresh = model.correct[0];
     if (model && s.outcome === "shown" && (q.input === "cell" || q.input === "cells" || q.input === "sequence")) {
       // 두 번 틀린 채 끝났으면 마지막에 고른 칸 가운데 정답이 아닌 것에 붉은 테를 남긴다 (5-5)
       const right = revealView(q, slot)?.correct ?? [];
@@ -433,10 +434,10 @@ export function boardOf(run: Run, chainK?: number): BoardOf {
   return { model, marks, live: q.layout === "board" };
 }
 
-/** 판정 뒤에 길 따라 불을 켤 화음의 수 (Q-20 · Q-21 사슬). 없으면 0 */
+/** 판정 뒤에 길 따라 불을 켤 화음의 수 (Q-19~23). 없으면 0 */
 export function chainLength(run: Run): number {
   const { question: q, slot } = currentItem(run);
-  return revealView(q, slot)?.chain?.length ?? 0;
+  return playbackPath(q, revealView(q, slot))?.length ?? 0;
 }
 
 /** 안내 칸에 보일 말: 잠깐 말이 있으면 그것, 없으면 할 일·안내·풀이 */

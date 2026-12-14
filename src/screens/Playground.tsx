@@ -5,8 +5,7 @@ import { cutSound, pcOfHour, ringChord, ringNote, ringProgression } from "@/audi
 import { canon, hour, QUAL3, RN, seventh, SUF7 } from "@/engine";
 import { L } from "@/engine/copy";
 import { SUF3 } from "@/engine/music";
-import { isStageOpen } from "@/game/progress";
-import { useGame } from "@/store/game";
+import { canPlayLap, useGame } from "@/store/game";
 import { ClockBoard } from "@/ui/ClockBoard";
 import { majorModel } from "@/ui/clockModel";
 import { LockIcon } from "@/ui/icons";
@@ -98,8 +97,8 @@ function Bells({ koNames, reduce }: { koNames: boolean; reduce: boolean }) {
 const TURN_MS = 450;
 const STEP_MS = 750;
 const KEY_MS = TURN_MS + 3 * STEP_MS;
-/** 한 바퀴: C에서 시작해 반시계 방향으로 열두 조 */
-const KEYS = Array.from({ length: 12 }, (_, i) => -i);
+/** 12시에서 반시계 방향으로 한 바퀴. 6시부터는 샵 쪽 기본 이름으로 읽는다(2-2). */
+export const LAP_KEYS = Array.from({ length: 12 }, (_, i) => canon(-i));
 const CHAIN = [3, 2, 1];
 
 function Lap({ koNames, reduce }: { koNames: boolean; reduce: boolean }) {
@@ -124,7 +123,7 @@ function Lap({ koNames, reduce }: { koNames: boolean; reduce: boolean }) {
   const start = () => {
     clear();
     const ids: number[] = [];
-    KEYS.forEach((t, i) => {
+    LAP_KEYS.forEach((t, i) => {
       const base = i * KEY_MS;
       const list = CHAIN.map((sl) => ({ pc: pcOfHour(hour(t - 1 + sl)), suffix: SUF7[sl] }));
       ids.push(window.setTimeout(() => setView({ t, lit: 0 }), base));
@@ -135,7 +134,7 @@ function Lap({ koNames, reduce }: { koNames: boolean; reduce: boolean }) {
       window.setTimeout(() => {
         setPlaying(false);
         setView({ t: 0, lit: 0 });
-      }, KEYS.length * KEY_MS),
+      }, LAP_KEYS.length * KEY_MS),
     );
     timers.current = ids;
     setPlaying(true);
@@ -169,9 +168,8 @@ function Lap({ koNames, reduce }: { koNames: boolean; reduce: boolean }) {
 // ───────── 놀이터 화면 ─────────
 export function Playground() {
   const save = useGame((s) => s.save);
-  const open = useGame((s) => s.links.open);
   const reduce = useReducedMotion(save.settings.reduceMotion);
-  const lapOpen = isStageOpen(save, "5-3", open);
+  const lapOpen = useGame(canPlayLap);
   const [tab, setTab] = useState<"bells" | "lap">("bells");
   return (
     <Shell active="playground">

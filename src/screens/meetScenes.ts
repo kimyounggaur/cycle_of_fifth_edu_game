@@ -289,7 +289,7 @@ function meet5(): SceneStep[] {
     look(mj(0, { ...SOL_FAN, lit: [j === 0 ? 1 : 0], arrow: [1, 0] }), {
       chips: [
         { text: seventh(0, 2), lit: j === 0 },
-        { text: seventh(0, 1), lit: j === 1 },
+        { text: triad(0, 1), lit: j === 1 },
       ],
     });
   const kinds = look(mj(0, SOL_FAN), { chips: range(0, 6).map((k) => ({ text: seventh(0, k), sub: RN[k], lit: false })) });
@@ -304,7 +304,7 @@ function meet5(): SceneStep[] {
         { at: 0, look: hop(0) },
         { at: CHAIN_STEP, look: hop(1) },
       ],
-      cues: [{ at: 0, sound: { k: "prog", list: [chord7(0, 2), chord7(0, 1)] } }],
+      cues: [{ at: 0, sound: { k: "prog", list: [chord7(0, 2), chord3(0, 1)] } }],
     },
     { say: S[2].say, ...s3 },
     { say: S[3].say, frames: still(kinds), cues: [] },

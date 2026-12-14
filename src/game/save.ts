@@ -35,11 +35,11 @@ const REVIEW_KEYS = new Set([1, 2, 3, 4, 5].map((f) => `review-${f}`));
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const isCount = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 1_000_000_000;
-const isFloor = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= 6;
+const isFloor = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= 5;
 
 /** 슬롯 열쇠 "2-3/4"가 있는 슬롯인가 */
 function validSlotKey(k: string): boolean {
-  const m = /^(.+)\/(\d+)$/.exec(k);
+  const m = /^(.+)\/([1-9]\d*)$/.exec(k);
   if (!m) return false;
   const st = STAGES.find((s) => toKey(s.id) === m[1]);
   const n = Number(m[2]);
@@ -84,23 +84,26 @@ export function parseSave(text: string | null): Save | null {
 /** 브라우저 저장소를 가리키는 값. 쓸 수 없는 환경이면 null */
 export function browserStorage(): Storage | null {
   try {
-    const s = window.localStorage;
-    const probe = "__odo_probe__";
-    s.setItem(probe, "1");
-    s.removeItem(probe);
-    return s;
+    return window.localStorage;
   } catch {
     return null;
   }
 }
 
-/** 기록을 읽는다. 저장소를 못 쓰면 ok=false로 새 기록을 돌려준다(기록 없이 그대로 놀 수 있다) */
-export function loadSave(storage: Pick<Storage, "getItem"> | null): { save: Save; ok: boolean } {
+/** 저장 공간이 찬 기기도 이전 기록을 읽고 지울 수 있다. 쓰기 가능 여부만 따로 확인한다. */
+export function loadSave(storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null): { save: Save; ok: boolean } {
   if (storage === null) return { save: defaultSave(), ok: false };
+  let save = defaultSave();
   try {
-    return { save: parseSave(storage.getItem(SAVE_KEY)) ?? defaultSave(), ok: true };
+    save = parseSave(storage.getItem(SAVE_KEY)) ?? save;
+    const probe = SAVE_KEY + "-probe";
+    if (storage.getItem(probe) === null) {
+      storage.setItem(probe, "1");
+      storage.removeItem(probe);
+    }
+    return { save, ok: true };
   } catch {
-    return { save: defaultSave(), ok: false };
+    return { save, ok: false };
   }
 }
 

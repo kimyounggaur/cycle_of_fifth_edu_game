@@ -1,8 +1,10 @@
 // 7단계: 만나기·수첩·놀이터의 규칙 (설계서 4-4, R-20, 9-1)
 import { beforeEach, describe, expect, it } from "vitest";
+import { maj, seventh } from "@/engine";
 import { MEET5_WRONG, MEETS, NOTEBOOK } from "@/engine/copy";
 import { sceneOf } from "@/screens/meetScenes";
-import { useGame } from "@/store/game";
+import { LAP_KEYS } from "@/screens/Playground";
+import { canPlayLap, useGame } from "@/store/game";
 import { noLinks, parseLinks } from "../links";
 import { firstStageOf, isPageOpen, isStageOpen, markMeet, meetOfStage, needsMeet } from "../progress";
 import { defaultSave } from "../save";
@@ -88,6 +90,27 @@ describe("만나기 장면: 대본(부록 C)과 같다", () => {
     const last1 = sceneOf(1)[7].frames.at(-1)!.look;
     expect(last1.model.names.filter((x) => x.length > 0)).toHaveLength(1);
     expect(last1.model.names[0]).toEqual(["C"]);
+  });
+  it("만나기 5의 두 번째 걸음은 G7→C, 세 번째는 Dm7→G7→CM7을 보여 주고 들려준다", () => {
+    const [, pair, trio] = sceneOf(5);
+    expect(pair.frames[1].look.chips.map((chip) => chip.text)).toEqual(["G7", "C"]);
+    expect(pair.cues[0].sound).toEqual({ k: "prog", list: [{ pc: 7, suffix: "7" }, { pc: 0, suffix: "" }] });
+    expect(trio.frames[2].look.chips.map((chip) => chip.text)).toEqual(["Dm7", "G7", "CM7"]);
+    expect(trio.cues[0].sound).toEqual({ k: "prog", list: [{ pc: 2, suffix: "m7" }, { pc: 7, suffix: "7" }, { pc: 0, suffix: "M7" }] });
+  });
+});
+
+describe("놀이터의 한 바퀴 연습 (4-4)", () => {
+  it("수업 링크로 5층을 열어도 5-2를 마쳐야 연습할 수 있다", () => {
+    const state = { save: defaultSave(), links: parseLinks("?open=5") };
+    expect(isStageOpen(state.save, "5-3", state.links.open)).toBe(true);
+    expect(canPlayLap(state)).toBe(false);
+    state.save.stars["5-2"] = 1;
+    expect(canPlayLap(state)).toBe(true);
+  });
+  it("C에서 반시계 방향으로 열두 조의 기본 이름을 따르고 6시부터 샵 쪽 화음을 쓴다", () => {
+    expect(LAP_KEYS.map(maj)).toEqual(["C", "F", "B♭", "E♭", "A♭", "D♭", "F♯", "B", "E", "A", "D", "G"].map((key) => key + "장조"));
+    expect([3, 2, 1].map((i) => seventh(LAP_KEYS[6], i))).toEqual(["G♯m7", "C♯7", "F♯M7"]);
   });
 });
 

@@ -2,13 +2,14 @@
 // 시계판 (설계서 5장·10장). SVG 하나로 그린다. 그리는 순서(아래에서 위로):
 // 판 바탕 → 부채 → 시 숫자(또는 계이름) → 방향 화살표 → 숫자판 → 테와 차례 번호 → 바늘 → 가운데 축과 이름표 → 쟁반
 import { useState } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
-import { SOL } from "@/engine";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import { htxt, SOL } from "@/engine";
 import type { Hour } from "@/engine";
 import { labelSecond } from "./clockModel";
 import type { ClockModel } from "./clockModel";
 import { COLORS as C, isWhiteKey, metrics, polar, round2 as f } from "./geometry";
 import type { Metrics } from "./geometry";
+import { Lala } from "./Lala";
 
 export interface ClockMarks {
   /** 눌러서 고른 칸 */
@@ -34,6 +35,8 @@ export interface ClockBoardProps {
   onTray?: (i: number) => void;
   /** 한글 조 이름을 가운데 이름표의 둘째 줄에 함께 적는가 */
   koNames?: boolean;
+  /** 3층을 만난 뒤 작은 바늘의 고리에 라라가 앉는다. */
+  showLala?: boolean;
   /** 움직임 줄이기: 돌리기를 하지 않고 곧바로 바꾼다 */
   reduceMotion?: boolean;
   /** 새로 나타나는 바늘·부채를 천천히 나타나게 한다 */
@@ -63,7 +66,12 @@ function RotGroup(props: { hour: Hour; cx: number; cy: number; label?: string | 
       className={"rot" + (popIn ? " pop" : "")}
       aria-label={label ?? undefined}
       role={label ? "img" : undefined}
-      style={{ transformOrigin: `${f(cx)}px ${f(cy)}px`, transform: `rotate(${angle}deg)`, transition: reduce ? "none" : undefined }}
+      style={{
+        transformOrigin: `${f(cx)}px ${f(cy)}px`,
+        transform: `rotate(${angle}deg)`,
+        transition: reduce ? "none" : undefined,
+        "--upright": `${-angle}deg`,
+      } as CSSProperties}
     >
       {children}
     </g>
@@ -141,7 +149,8 @@ function CenterLabel({ m, model, koNames }: { m: Metrics; model: ClockModel; koN
   if (!label) return null;
   const { cx, cy, Rh } = m;
   const hh = model.hand ?? (model.small !== null ? (model.small + 9) % 12 : 0);
-  const upper = [9, 10, 11, 0, 1, 2, 3].includes(hh);
+  // 큰 바늘이 수평일 때는 작은 바늘의 고리를 가리지 않는 반쪽을 쓴다.
+  const upper = [9, 10, 11, 0, 1, 2].includes(hh) || (hh === 3 && model.small === null);
   const two = Rh >= 56;
   const lh = two ? 34 : 18;
   const cyl = cy + (upper ? 1 : -1) * (Rh * 0.12 + lh / 2 + 4);
@@ -207,6 +216,8 @@ export function ClockBoard(props: ClockBoardProps) {
   const has = (xs: readonly number[], h: number) => xs.includes(h);
   const handLen = m.handLen;
   const smallLen = handLen * SMALL_RATIO;
+  const smallTip = f(cy - smallLen);
+  const ring = props.showLala ? Math.min(12, Math.max(8, smallLen * 0.19)) : 6.5;
   const smallPlate: ReactNode[] = [];
   const secondName: ReactNode[] = [];
 
@@ -245,12 +256,12 @@ export function ClockBoard(props: ClockBoardProps) {
     const [x, y] = polar(m, h, Rc);
     const isPlaced = placed[h] !== undefined;
     const isGone = has(model.gone, h) && !isPlaced;
-    const aria = `${h === 0 ? 12 : h}시`;
+    const aria = htxt(h);
     const common = {
       className: "pl" + (marks.fresh === h ? " drop" : ""),
       "data-h": h,
       // 누르는 판은 단추, 보여 주기만 하는 판은 그림(이름표가 붙은 그림): aria-label은 역할이 있는 요소에만 쓸 수 있다
-      ...(live ? { role: "button", tabIndex: 0, onClick: () => onPlate?.(h), onKeyDown: keyHandler(() => onPlate?.(h)) } : { role: "img" }),
+      ...(live ? { role: "button", tabIndex: 0, "aria-pressed": marks.selected ? has(selected, h) : undefined, onClick: () => onPlate?.(h), onKeyDown: keyHandler(() => onPlate?.(h)) } : { role: "img" }),
     };
     const selRing = has(selected, h) ? <circle cx={f(x)} cy={f(y)} r={f(r + 1)} fill="none" stroke={C.navy} strokeWidth={3} /> : null;
     if (isGone) {
@@ -308,11 +319,11 @@ export function ClockBoard(props: ClockBoardProps) {
         {off ? (
           <circle cx={f(x)} cy={f(y)} r={f(r)} fill={C.panel} stroke={C.soft} strokeWidth={1.5} strokeDasharray="3 4" opacity={0.9} />
         ) : isLit ? (
-          <>
+          <g className="plate-light">
             {isLitMajor ? <circle cx={f(x)} cy={f(y)} r={f(r + 2.75 + (isLitMinor ? 4 : 0))} fill="none" stroke={C.navy} strokeWidth={1.5} /> : null}
             <circle cx={f(x)} cy={f(y)} r={f(r)} fill={face} stroke={isLitMajor ? C.gold : C.small} strokeWidth={4} />
             {isLitMajor && isLitMinor ? <circle cx={f(x)} cy={f(y)} r={f(r + 4)} fill="none" stroke={C.small} strokeWidth={3} /> : null}
-          </>
+          </g>
         ) : (
           <circle
             cx={f(x)}
@@ -366,7 +377,7 @@ export function ClockBoard(props: ClockBoardProps) {
       <circle cx={cx} cy={cy} r={f(B / 2 - 1)} fill={C.panel} stroke="rgba(38,40,59,.16)" strokeWidth={2} />
 
       {model.fanStart !== null ? (
-        <RotGroup hour={model.fanStart} cx={cx} cy={cy} label="부채" popIn={appear} reduce={reduceMotion}>
+        <RotGroup hour={model.fanStart} cx={cx} cy={cy} label={`부채 ${htxt(model.fanStart)}부터 ${htxt(model.fanStart + 6)}까지`} popIn={appear} reduce={reduceMotion}>
           <FanShape m={m} />
         </RotGroup>
       ) : null}
@@ -381,8 +392,16 @@ export function ClockBoard(props: ClockBoardProps) {
 
       {model.small !== null ? (
         <RotGroup hour={model.small} cx={cx} cy={cy} label={model.smallAria} popIn={appear} reduce={reduceMotion}>
-          <path d={`M${f(cx)} ${f(cy + 7)}L${f(cx)} ${f(cy - smallLen + 6)}`} stroke={C.small} strokeWidth={5} strokeLinecap="round" />
-          <circle cx={f(cx)} cy={f(cy - smallLen)} r={6.5} fill={C.panel} stroke={C.small} strokeWidth={3.5} />
+          <path d={`M${f(cx)} ${f(cy + 7)}L${f(cx)} ${smallTip + 6}`} stroke={C.small} strokeWidth={5} strokeLinecap="round" />
+          {model.accentMinor ? <circle cx={cx} cy={smallTip} r={ring + 3.5} fill="none" stroke={C.small} strokeWidth={1.5} /> : null}
+          <circle cx={cx} cy={smallTip} r={ring} fill={model.accentMinor ? C.gold : C.panel} stroke={C.small} strokeWidth={3.5} />
+          {props.showLala ? (
+            <g transform={`translate(${f(cx - ring)} ${f(smallTip - ring)})`} pointerEvents="none">
+              <g className="rot" style={{ transformOrigin: `${ring}px ${ring}px`, transform: "rotate(var(--upright))", transition: reduceMotion ? "none" : undefined }}>
+                <Lala size={ring * 2} />
+              </g>
+            </g>
+          ) : null}
         </RotGroup>
       ) : null}
       {model.hand !== null ? (

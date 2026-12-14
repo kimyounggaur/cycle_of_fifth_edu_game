@@ -13,7 +13,7 @@
 ## 명령
 
 ```bash
-npm install          # 처음 한 번
+npm ci               # 잠금 파일에 적힌 버전으로 설치
 npm run dev          # 개발 서버 (http://localhost:3000)
 npm test             # 단위 시험 (vitest)
 npm run typecheck    # 타입 검사
@@ -29,12 +29,14 @@ npm run build        # 정적 파일 만들기 → out/ 폴더
 
 | 링크 | 하는 일 |
 |---|---|
-| `?open=N` (N은 0~6) | N층까지의 판과 만나기를 열어 줍니다(6이면 꼭대기 방까지). 기록에는 저장하지 않습니다 |
+| `?open=N` (N은 1~6) | N층까지의 판과 만나기를 열어 줍니다(6이면 꼭대기 방까지). 기록에는 저장하지 않습니다 |
 | `?stage=1-1` | 그 판을 바로 엽니다(`1-1`~`5-3`, `top`) |
-| `?seed=K` | 문제 회차를 K로 고정합니다(같은 링크는 같은 문제). 회차 기록은 올리지 않습니다 |
+| `?seed=K` | 모든 판과 복습의 문제지를 K회차로 고정합니다. 개인 오답 이력과 무관하며 회차를 올리지 않습니다 |
 | `?sound=off` | 이번 방문만 소리를 끕니다(저장된 설정은 그대로) |
 
-예: `/?stage=2-3&seed=7&sound=off`
+수업에서 `/?stage=2-3&seed=7&sound=off`를 공유하면 모두가 소리 없이 2-3판의 7회차 문제지를 받습니다. 개인 복습에서 오답을 더 자주 연습하려면 `seed`를 빼고 엽니다.
+
+층별 태엽 감기는 해당 층의 세 판을 통과한 뒤, 놀이터의 한 바퀴 연습은 5-2를 통과한 뒤에 열립니다.
 
 ## 폴더
 
@@ -59,11 +61,24 @@ npm run build        # 정적 파일 만들기 → out/ 폴더
 
 화면 모양(여섯 화면 크기에서 스크롤·넘침·누르는 곳 크기)과 접근성 자동 검사는 실제 크롬을 자동으로 조작해 확인했고, 그 결과는 `docs/PROGRESS.md`에 있습니다.
 
+## 모바일 화면에서 문제지 검증하기
+
+Python 3.10 이상과 Playwright를 사용합니다. `npm run build`가 끝난 뒤 프로젝트 루트에서 실행합니다.
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python qa/stages.py local --concurrency 4
+python qa/stages.py local --mode errors reveal --sizes 0 --seed 9 --reviews
+```
+
+첫 실행은 여섯 화면 크기에서 16판을 풀고, 다음 실행은 320×568 화면에서 오답 안내, 정답 공개, 다시 풀기, 층별 복습을 확인합니다. 결과는 `qa/runs/`에 기록합니다. 운영 사이트에서 확인할 때는 `local` 자리에 배포 주소를 넣습니다. 매번 새 브라우저 세션을 열어 기존 플레이 기록에 영향을 주지 않습니다.
+
 ## 배포
 
 `output: "export"`(정적 내보내기)라서 `npm run build`가 만드는 `out/` 폴더가 곧 사이트입니다.
 
-- Vercel: 이 폴더를 GitHub 저장소로 올린 뒤 Vercel에서 저장소를 가져오면(Framework: Next.js) 그대로 배포됩니다.
+- Vercel에서는 [GitHub 저장소](https://github.com/kimyounggaur/cycle_of_fifth_edu_game)의 `main`을 기준으로 프로젝트 루트에서 Next.js 빌드를 실행합니다.
 - 그 밖의 정적 호스팅: `out/` 안의 파일을 그대로 올립니다.
 
 사용자가 누르기 전에는 브라우저가 소리를 막으므로, 소리는 처음 누른 뒤부터 납니다. iPhone은 무음 스위치가 켜져 있으면 웹 소리가 나지 않습니다.

@@ -1,6 +1,6 @@
 // 엔진의 시계판(BoardView·RevealView)을 그림에 쓰는 모양으로 바꾼다. 그림 부품은 이 값만 읽는다.
 import { arrowEnds, boardView, hour, htxt, keyLabel, lantern, maj, mnr, name, plate, revealView, TWIN, visibleNames } from "@/engine";
-import type { Hour, Lantern, Question, Slot } from "@/engine";
+import type { Hour, Lantern, Question, RevealView, Slot } from "@/engine";
 
 export interface TrayPlate {
   /** 제자리 */
@@ -20,6 +20,8 @@ export interface ClockModel {
   /** 화면 읽어 주기용 글: "큰 바늘 1시, G장조" */
   handAria: string | null;
   smallAria: string | null;
+  /** 단조를 찾는 문제의 풀이에서는 작은 바늘 끝을 강조한다. */
+  accentMinor?: boolean;
   /** 부채의 시 숫자 자리에 계이름을 적는가 */
   solfege: boolean;
   /** 금빛 불 */
@@ -102,6 +104,12 @@ export function preModel(q: Question, slot: Slot | undefined, lanternOn: boolean
   return m;
 }
 
+/** V7의 자리 문제는 판정 모형에 한 칸만 있지만 소리와 함께 V7 → I를 보여 준다. */
+export function playbackPath(q: Question, rv: RevealView | null): Hour[] | null {
+  if (q.type === "Q-19" && q.params.v === "b" && rv && rv.hand !== null) return [hour(rv.hand + 1), rv.hand];
+  return rv?.chain ?? null;
+}
+
 /** 판정 뒤의 판. chainK를 주면 길 따라 불이 처음 chainK칸까지만 켜진다 */
 export function postModel(q: Question, slot: Slot | undefined, chainK?: number): ClockModel | null {
   const rv = revealView(q, slot);
@@ -110,9 +118,12 @@ export function postModel(q: Question, slot: Slot | undefined, chainK?: number):
   m.names = rv.names;
   m.fanStart = rv.fanStart;
   m.hand = rv.hand;
-  m.small = rv.small;
-  m.handAria = rv.hand === null ? null : `큰 바늘 ${htxt(rv.hand)}${rv.label ? ", " + rv.label[0] : ""}`;
-  m.smallAria = rv.small === null ? null : `작은 바늘 ${htxt(rv.small)}`;
+  // §5-5. 풀이에는 나란한 두 조를 함께 표시한다. 가운데 이름표는 단조일 수 있으므로
+  // 바늘마다 부채에 적힌 음 이름을 읽어 C♯과 D♭ 같은 표기도 보존한다.
+  m.small = rv.small ?? (rv.hand === null ? null : hour(rv.hand + 3));
+  m.handAria = m.hand === null ? null : `큰 바늘 ${htxt(m.hand)}, ${m.names[m.hand][0]}장조`;
+  m.smallAria = m.small === null ? null : `작은 바늘 ${htxt(m.small)}, ${m.names[m.small][0]}단조`;
+  m.accentMinor = q.params.minor === true || (q.type === "Q-11" && q.params.v === "a") || q.type === "Q-12";
   m.solfege = rv.fanStart !== null;
   const s = splitLit(q, rv.lit);
   m.litMajor = s.major;
@@ -121,13 +132,15 @@ export function postModel(q: Question, slot: Slot | undefined, chainK?: number):
   m.label = rv.label;
   const arrow = arrowEnds(q);
   m.arrow = rv.label === null ? arrow : null;
-  if (rv.chain !== null && chainK !== undefined) {
-    const k = Math.min(chainK, rv.chain.length);
-    rv.chain.slice(0, k).forEach((h, i) => {
+  const path = playbackPath(q, rv);
+  if (path !== null && chainK !== undefined) {
+    // 문제에서 미리 켜 둔 불과 번호를 거두고, 실제로 울린 화음까지만 다시 켠다.
+    m.order = {};
+    m.litMajor = path.slice(0, chainK);
+    m.litMajor.forEach((h, i) => {
       m.chainNo[h] = i + 1;
-      if (!m.litMajor.includes(h)) m.litMajor = [...m.litMajor, h];
     });
-    m.correct = k >= rv.chain.length ? rv.correct : [];
+    m.correct = chainK >= path.length ? rv.correct : [];
   } else m.correct = rv.correct;
   return m;
 }
@@ -143,7 +156,7 @@ export function labelSecond(label: [string, string], koNames: boolean): string {
 
 /** 장조 t(12시가 0, 시계 방향 +1)의 시계판: 부채와 계이름, 가운데 이름표. 처음·탑 화면의 그림과 견본이 쓴다 */
 export function majorModel(t: number): ClockModel {
-  const names: string[][] = Array.from({ length: 12 }, (_, h) => [plate(h)]);
+  const names: string[][] = Array.from({ length: 12 }, (_, h) => [plate(h), ...(h in TWIN ? [name(TWIN[h])] : [])]);
   for (let k = 0; k < 7; k++) names[hour(t - 1 + k)] = [name(t - 1 + k)];
   return {
     names,
@@ -151,8 +164,8 @@ export function majorModel(t: number): ClockModel {
     fanStart: hour(t - 1),
     hand: hour(t),
     small: hour(t + 3),
-    handAria: `큰 바늘 ${hour(t)}시, ${maj(t)}`,
-    smallAria: `작은 바늘 ${hour(t + 3)}시, ${mnr(t + 3)}`,
+    handAria: `큰 바늘 ${htxt(t)}, ${maj(t)}`,
+    smallAria: `작은 바늘 ${htxt(t + 3)}, ${mnr(t + 3)}`,
     solfege: true,
     litMajor: [],
     litMinor: [],
