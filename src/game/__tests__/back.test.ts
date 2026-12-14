@@ -8,12 +8,18 @@ import { defaultSave } from "../save";
 
 const g = () => useGame.getState();
 const reset = (screen: Screen = "tower") =>
-  useGame.setState({ ready: true, screen, save: defaultSave(), links: noLinks(), run: null, result: null, meet: null, exitAsk: false, noteOpen: false, eraseAsk: false, serial: 0 });
+  useGame.setState({ ready: true, screen, save: defaultSave(), links: noLinks(), run: null, result: null, meet: null, exitAsk: false, noteOpen: false, eraseAsk: false, inspectId: null, serial: 0 });
 
 describe("뒤로 가기를 가로채는 화면", () => {
   it("처음 화면과 탑만 가로채지 않는다", () => {
     const all: Screen[] = ["title", "tower", "play", "result", "meet", "playground", "notebook", "settings"];
     expect(all.filter((screen) => !guarded({ screen }))).toEqual(["title", "tower"]);
+  });
+
+  it("처음 화면과 탑에서도 3D 모형이 열려 있으면 가로챈다", () => {
+    expect(guarded({ screen: "title", inspectId: "tower-1" })).toBe(true);
+    expect(guarded({ screen: "tower", inspectId: "tower-2" })).toBe(true);
+    expect(guarded({ screen: "tower", inspectId: null })).toBe(false);
   });
 });
 
@@ -91,5 +97,45 @@ describe("뒤로 가기 한 번이 하는 일", () => {
     g().exit();
     expect(g().save.rounds["1-1"]).toBe(1);
     expect(g().save.stars["1-1"]).toBeUndefined();
+  });
+
+  it("처음 화면과 탑에서 3D 모형 보기가 열려 있으면 먼저 모형 창만 닫고, 다음 뒤로 가기에서 떠난다", () => {
+    for (const screen of ["title", "tower"] as const) {
+      reset(screen);
+      g().openInspect("model-1");
+      expect(onBack(g())).toBe("inspect-close");
+      expect(g().inspectId).toBeNull();
+      expect(g().screen).toBe(screen);
+      expect(onBack(g())).toBe("leave");
+    }
+  });
+
+  it("놀이터에서 3D 모형 보기가 열려 있으면 먼저 모형 창을 닫고, 다음 뒤로 가기에서 탑으로 간다", () => {
+    reset("playground");
+    g().openInspect("playground-1");
+    expect(onBack(g())).toBe("inspect-close");
+    expect(g().inspectId).toBeNull();
+    expect(g().screen).toBe("playground");
+    expect(onBack(g())).toBe("tower");
+    expect(g().screen).toBe("tower");
+  });
+
+  it("화면 전환 액션은 열려 있던 3D 모형 상태를 초기화한다", () => {
+    reset("playground");
+    g().openInspect("m1");
+    g().goTower();
+    expect(g().inspectId).toBeNull();
+
+    g().openInspect("m2");
+    g().go("settings");
+    expect(g().inspectId).toBeNull();
+
+    g().openInspect("m3");
+    g().beginStage("1-1");
+    expect(g().inspectId).toBeNull();
+
+    g().openInspect("m4");
+    g().eraseAll();
+    expect(g().inspectId).toBeNull();
   });
 });

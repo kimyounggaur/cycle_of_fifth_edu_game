@@ -47,7 +47,9 @@ function Game() {
   // 소리: 켜고 끄는 것은 스토어가 소리 장치에 알린다. 여기서는 처음 누를 때 장치를 깨운다(브라우저는 누르기 전의 소리를 막는다)
   useEffect(() => {
     // 어떤 브라우저는 누르는 순간(pointerdown), 어떤 브라우저(iOS)는 뗀 뒤(touchend·click)에야 소리를 허락한다
-    const wake = () => unlockSound();
+    const wake = () => {
+      if (useGame.getState().ready) unlockSound();
+    };
     const kinds = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
     kinds.forEach((k) => window.addEventListener(k, wake, { passive: true, capture: true }));
     return () => kinds.forEach((k) => window.removeEventListener(k, wake, { capture: true }));

@@ -15,7 +15,7 @@ let enabled = true;
 let failed = false;
 
 function make(): Ctx | null {
-  if (failed) return null;
+  if (failed || typeof window === "undefined") return null;
   try {
     const AC: typeof AudioContext | undefined = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) {
@@ -62,6 +62,7 @@ export const isEnabled = (): boolean => enabled;
  * 누르기 전에는 장치를 만들지 않는다: 수업 링크로 바로 연 판의 첫 소리는 브라우저가 어차피 막고 경고만 남기기 때문이다.
  */
 export function unlock(): void {
+  if (!enabled) return;
   if (st === null) st = make();
   if (st !== null && st.ctx.state === "suspended") void st.ctx.resume().catch(() => {});
 }

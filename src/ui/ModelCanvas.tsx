@@ -71,10 +71,19 @@ export default function ModelCanvas({ url, poster, name }: { url: string; poster
     fill.position.set(4, 3, -3);
     scene.add(fill, new AmbientLight("#fff9ea", 0.45));
     let loaded: Object3D | null = null;
+    let fitted = false;
     const sphere = new Sphere(new Vector3(), 1);
     const direction = new Vector3(0.56, 0.39, 1).normalize();
     const render = () => {
       if (!stopped) renderer.render(scene, camera);
+    };
+    const syncSize = (): boolean => {
+      const w = host.clientWidth, h = host.clientHeight;
+      if (!w || !h) return false;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      return true;
     };
     const fit = () => {
       if (stopped) return;
@@ -88,18 +97,17 @@ export default function ModelCanvas({ url, poster, name }: { url: string; poster
       controls.maxDistance = distance * 2.8;
       camera.near = Math.max(sphere.radius / 100, 0.01);
       camera.far = Math.max(100, distance * 12);
+      fitted = true;
       camera.updateProjectionMatrix();
       controls.update();
       render();
     };
     const resize = () => {
-      if (stopped) return;
-      const w = host.clientWidth, h = host.clientHeight;
-      if (!w || !h) return;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      if (loaded) fit();
+      if (stopped || !syncSize()) return;
+      if (loaded) {
+        if (!fitted) fit();
+        else render();
+      }
     };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
@@ -150,8 +158,7 @@ export default function ModelCanvas({ url, poster, name }: { url: string; poster
         } finally {
           studio.dispose();
         }
-        resize();
-        fit();
+        if (syncSize()) fit();
         setStatus("ready");
       } catch {
         if (!stopped) setStatus("fallback");
@@ -179,9 +186,11 @@ export default function ModelCanvas({ url, poster, name }: { url: string; poster
   const ready = status === "ready";
   return (
     <>
-      <div className={styles.viewport} aria-label={`${name} 입체 모형`} role="img">
-        {status !== "ready" ? <img className={styles.fallback} src={poster} alt="" /> : null}
-        <div ref={viewport} className={styles.canvas} style={{ visibility: ready ? "visible" : "hidden" }} />
+      <div className={styles.viewport}>
+        <div className={styles.stage} role="img" aria-label={`${name} 입체 모형`}>
+          {status !== "ready" ? <img className={styles.fallback} src={poster} alt="" /> : null}
+          <div ref={viewport} className={styles.canvas} style={{ visibility: ready ? "visible" : "hidden" }} />
+        </div>
         {status !== "ready" ? <span className={styles.status} role="status">{status === "loading" ? "모형을 불러오는 중…" : "이 기기에서는 모형 그림으로 보여 드려요."}</span> : null}
       </div>
       {ready ? (

@@ -1,7 +1,7 @@
 "use client";
 // 게임 전체의 상태 (설계서 8-5, 9-1). 화면은 상태로 바꾼다. 규칙은 game/ 쪽의 순수한 함수가 맡고, 여기는 그것을 부르고 기록을 적는다.
 import { create } from "zustand";
-import { setSoundEnabled } from "@/audio";
+import { setSoundEnabled, unlockSound } from "@/audio";
 import { F } from "@/engine/copy";
 import { fromKey, STAGE_KEYS } from "@/game/ids";
 import { noLinks, parseLinks } from "@/game/links";
@@ -41,10 +41,11 @@ export interface GameState {
   result: ResultView | null;
   /** 보고 있는 만나기: 층 번호와, 끝나면(건너뛰어도) 이어서 여는 판의 열쇠 */
   meet: { floor: number; next: string } | null;
-  /** 나가기 확인 창, 수첩 창, 설정의 기록 지우기 확인 창 */
+  /** 나가기 확인 창, 수첩 창, 설정의 기록 지우기 확인 창, 3D 모형 보기 창 */
   exitAsk: boolean;
   noteOpen: boolean;
   eraseAsk: boolean;
+  inspectId: string | null;
 
   init: (search: string) => void;
   goTower: () => void;
@@ -81,6 +82,8 @@ export interface GameState {
   askErase: (on: boolean) => void;
   /** 기록을 모두 지우고 처음 화면으로 간다 */
   eraseAll: () => void;
+  openInspect: (id: string) => void;
+  closeInspect: () => void;
 }
 
 /** 지금 쓰는 설정: 수업 링크가 소리를 끈 채로 시작하게 했으면 그것이 이긴다(저장한 설정은 바꾸지 않는다) */
@@ -117,7 +120,7 @@ export const useGame = create<GameState>()((set, get) => {
       if (cand !== undefined && isStageOpen(after, cand, open)) nextKey = cand;
     }
     const title = res.mode === "stage" ? stageTitle(res.id) : `${Number(res.id)}층 태엽 감기`;
-    set({ run, result: { res, title, opened, nextKey }, screen: "result", exitAsk: false, noteOpen: false });
+    set({ run, result: { res, title, opened, nextKey }, screen: "result", exitAsk: false, noteOpen: false, inspectId: null });
   };
 
   return {
@@ -133,6 +136,7 @@ export const useGame = create<GameState>()((set, get) => {
     exitAsk: false,
     noteOpen: false,
     eraseAsk: false,
+    inspectId: null,
 
     init: (search) => {
       if (get().ready) return;
@@ -142,9 +146,9 @@ export const useGame = create<GameState>()((set, get) => {
       if (links.stage !== null) get().beginStage(links.stage);
     },
 
-    goTower: () => set({ screen: "tower", run: null, result: null, meet: null, exitAsk: false, noteOpen: false, eraseAsk: false }),
-    goTitle: () => set({ screen: "title", run: null, result: null, meet: null, eraseAsk: false }),
-    go: (menu) => set({ screen: menu, run: null, result: null, meet: null, exitAsk: false, noteOpen: false, eraseAsk: false }),
+    goTower: () => set({ screen: "tower", run: null, result: null, meet: null, exitAsk: false, noteOpen: false, eraseAsk: false, inspectId: null }),
+    goTitle: () => set({ screen: "title", run: null, result: null, meet: null, eraseAsk: false, inspectId: null }),
+    go: (menu) => set({ screen: menu, run: null, result: null, meet: null, exitAsk: false, noteOpen: false, eraseAsk: false, inspectId: null }),
 
     startStage: (key) => {
       if (!STAGE_KEYS.includes(key)) return;
@@ -155,7 +159,7 @@ export const useGame = create<GameState>()((set, get) => {
 
     startMeet: (floor, next) => {
       if (floor < 1 || floor > 5) return;
-      set({ screen: "meet", meet: { floor, next: next ?? firstStageOf(floor) }, run: null, result: null, exitAsk: false, noteOpen: false });
+      set({ screen: "meet", meet: { floor, next: next ?? firstStageOf(floor) }, run: null, result: null, exitAsk: false, noteOpen: false, inspectId: null });
     },
 
     endMeet: () => {
@@ -173,7 +177,7 @@ export const useGame = create<GameState>()((set, get) => {
       const round = links.seed ?? roundOf(save, key);
       if (links.seed === null) commit(bumpRound(save, key)); // 판 도중에 나가도 이것만 남는다 (R-16)
       const run = R.startStageRun(fromKey(key), round);
-      set({ run: effectiveSound(get()) ? run : R.withSoundNotice(run), serial: get().serial + 1, result: null, screen: "play", exitAsk: false, noteOpen: false });
+      set({ run: effectiveSound(get()) ? run : R.withSoundNotice(run), serial: get().serial + 1, result: null, screen: "play", exitAsk: false, noteOpen: false, inspectId: null });
     },
 
     startReview: (floor) => {
@@ -183,7 +187,7 @@ export const useGame = create<GameState>()((set, get) => {
       if (links.seed === null) commit(bumpRound(save, key));
       // 수업용 회차는 모든 학생에게 같은 문제지를 준다(13-3). 평소에는 각자 덜 익힌 슬롯을 우선한다(R-14).
       const run = R.startReviewRun(floor, round, links.seed === null ? weakSlots(save, floor) : []);
-      set({ run: effectiveSound(get()) ? run : R.withSoundNotice(run), serial: get().serial + 1, result: null, screen: "play", exitAsk: false, noteOpen: false });
+      set({ run: effectiveSound(get()) ? run : R.withSoundNotice(run), serial: get().serial + 1, result: null, screen: "play", exitAsk: false, noteOpen: false, inspectId: null });
     },
 
     again: () => {
@@ -236,14 +240,18 @@ export const useGame = create<GameState>()((set, get) => {
       const { save, links } = get();
       if (on && links.soundOff) set({ links: { ...links, soundOff: false } });
       commit({ ...save, settings: { ...save.settings, sound: on } });
+      if (on) unlockSound();
     },
 
     askErase: (on) => set({ eraseAsk: on }),
 
     eraseAll: () => {
       eraseSave(browserStorage());
-      set({ save: defaultSave(), screen: "title", run: null, result: null, meet: null, exitAsk: false, noteOpen: false, eraseAsk: false });
+      set({ save: defaultSave(), screen: "title", run: null, result: null, meet: null, exitAsk: false, noteOpen: false, eraseAsk: false, inspectId: null });
     },
+
+    openInspect: (id) => set({ inspectId: id }),
+    closeInspect: () => set({ inspectId: null }),
   };
 });
 

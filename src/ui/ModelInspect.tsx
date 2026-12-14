@@ -1,8 +1,9 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Locally optimized WebP model posters in a static export. */
 
-import { Component, lazy, Suspense, useId, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
+import { useGame } from "@/store/game";
 import styles from "./ModelInspect.module.css";
 
 const ModelCanvas = lazy(() => import("./ModelCanvas"));
@@ -29,16 +30,30 @@ const MODELS = {
 export function ModelInspect({ model, label = "3D 보기", className = "" }: { model: InspectModel; label?: string; className?: string }) {
   const spec = MODELS[model];
   const titleId = useId();
+  const dialogId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const [active, setActive] = useState(false);
-  const close = () => dialog.current?.close();
-  const open = () => {
-    if (!dialog.current?.open) {
-      dialog.current?.showModal();
-      setActive(true);
-    }
+  const backdropPress = useRef(false);
+  const active = useGame((s) => s.inspectId === dialogId);
+  const close = () => {
+    if (dialog.current?.open) dialog.current.close();
+    if (useGame.getState().inspectId === dialogId) useGame.getState().closeInspect();
   };
+  const open = () => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    useGame.getState().openInspect(dialogId);
+  };
+  useEffect(() => {
+    const el = dialog.current;
+    if (!el) return;
+    if (active && !el.open) el.showModal();
+    else if (!active && el.open) el.close();
+  }, [active]);
+  useEffect(() => {
+    return () => {
+      if (useGame.getState().inspectId === dialogId) useGame.getState().closeInspect();
+    };
+  }, [dialogId]);
   const poster = `/assets/odo3d/${spec.file}.webp`;
   return (
     <>
@@ -60,8 +75,19 @@ export function ModelInspect({ model, label = "3D 보기", className = "" }: { m
         ref={dialog}
         className={styles.dialog}
         aria-labelledby={titleId}
-        onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) close(); }}
-        onClose={() => { setActive(false); trigger.current?.focus({ preventScroll: true }); }}
+        onPointerDown={(e) => { backdropPress.current = e.target === e.currentTarget; }}
+        onPointerCancel={() => { backdropPress.current = false; }}
+        onClick={(e) => {
+          e.stopPropagation();
+          const ok = backdropPress.current && e.target === e.currentTarget;
+          backdropPress.current = false;
+          if (ok) close();
+        }}
+        onClose={() => {
+          backdropPress.current = false;
+          if (useGame.getState().inspectId === dialogId) useGame.getState().closeInspect();
+          trigger.current?.focus({ preventScroll: true });
+        }}
       >
         <div className={styles.body}>
           <header className={styles.head}>
