@@ -5,7 +5,9 @@ import { cutSound, ringStars } from "@/audio";
 import { L } from "@/engine/copy";
 import { useGame } from "@/store/game";
 import type { ResultView } from "@/store/game";
-import { BELL_PATH as BELL, STAR_PATH as STAR } from "@/ui/icons";
+import { BellIcon, StarIcon } from "@/ui/icons";
+import { Odo } from "@/ui/Odo";
+import styles from "./RemasterProps.module.css";
 
 export function Result({ view }: { view: ResultView }) {
   const g = useGame.getState;
@@ -21,14 +23,17 @@ export function Result({ view }: { view: ResultView }) {
     return () => cutSound();
   }, [count]);
   return (
-    <div className="result-box">
-      <div className="res">
+    <div className={"result-box " + styles.resultScene}>
+      <div className={"res " + styles.resultCard}>
+        <div className={styles.rewardPortrait} aria-hidden="true"><Odo size={72} /></div>
         <div className="rtitle">{view.title}</div>
         <div className="rstars" role="img" aria-label={isStage ? `별 ${count}개` : count ? "금빛 종" : "금빛 종 없음"}>
           {Array.from({ length: slots }, (_, i) => (
-            <svg key={i} className={`${isStage ? "bigstar" : "bigbell"}${i < count ? " on" : ""}`} style={{ animationDelay: `${i * 0.5}s` }} viewBox="0 0 48 48" width="56" height="56" aria-hidden="true">
-              <path d={isStage ? STAR : BELL} />
-            </svg>
+            isStage ? (
+              <StarIcon key={i} size={64} on={i < count} className="bigstar" style={{ animationDelay: `${i * 0.5}s` }} />
+            ) : (
+              <BellIcon key={i} size={76} on={i < count} className="bigbell" style={{ animationDelay: `${i * 0.5}s` }} />
+            )
           ))}
         </div>
         {lines.map((t, i) => (

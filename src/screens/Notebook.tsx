@@ -6,6 +6,8 @@ import { L, NOTEBOOK } from "@/engine/copy";
 import { isPageOpen } from "@/game/progress";
 import type { Save } from "@/game/save";
 import { useViewport } from "@/ui/useViewport";
+import { PropIcon } from "@/ui/icons";
+import styles from "./RemasterProps.module.css";
 import { NotebookPage } from "./notebookPages";
 
 export function NotebookView({ save, open, koNames, footer }: { save: Save; open: number; koNames: boolean; footer?: React.ReactNode }) {
@@ -14,13 +16,13 @@ export function NotebookView({ save, open, koNames, footer }: { save: Save; open
   const cur = page === null ? null : NOTEBOOK[page - 1];
   const env = { width: Math.min(vp.w, 420), koNames };
   return (
-    <div className="nbk" data-page={page ?? 0}>
+    <div className={"nbk " + styles.book} data-page={page ?? 0}>
       <header className="nbk-head">
         {cur ? (
           <button type="button" className="nbk-back" aria-label={L["L-07"].text} onClick={() => setPage(null)}>
             ‹
           </button>
-        ) : null}
+        ) : <PropIcon name="notebook" size={36} className={styles.bookHeadArt} />}
         <h2>{cur ? `${cur.no}. ${cur.title}` : L["L-07"].text}</h2>
       </header>
       <div className="nbk-body" key={page ?? 0} {...(cur ? { tabIndex: 0, role: "region", "aria-label": cur.title } : {})}>

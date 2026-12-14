@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- 정적 내보내기에서 사용되는 최적화된 로컬 WebP */
 // 탑 화면 (설계서 4-1, 9-1): 맨 위에 꼭대기 방, 그 아래로 5층부터 1층까지.
 // 층마다 층 이름, [만나기], 판 셋(별 표시, 잠긴 판은 자물쇠), [태엽 감기](금빛 종 표시). 아래 메뉴는 Shell이 붙인다.
 import { useEffect, useRef, useState } from "react";
@@ -7,11 +8,42 @@ import { L } from "@/engine/copy";
 import { fromKey, toKey } from "@/game/ids";
 import { isFloorOpen, isReviewOpen, isStageOpen, nextTarget, stageTitle, starsOf } from "@/game/progress";
 import { useGame } from "@/store/game";
-import { BellIcon, LockIcon, StarIcon } from "@/ui/icons";
+import { BellIcon, LockIcon, PropIcon, StarIcon } from "@/ui/icons";
+import { ModelInspect } from "@/ui/ModelInspect";
 import { Shell } from "./Shell";
+import styles from "./Scenes.module.css";
 
 const FLOOR_LABEL: Record<number, string> = { 1: "L-47", 2: "L-48", 3: "L-49", 4: "L-50", 5: "L-51", 6: "L-52" };
 const FLOORS = [5, 4, 3, 2, 1];
+const ART = "/assets/odo3d/";
+const FLOOR_ART: Record<number, string> = {
+  1: "05_clock_dial", 2: "10_signature_gear", 3: "04_lala_owl", 4: "02_clockwork_room", 5: "15_winding_key", 6: "11_golden_bell",
+};
+
+/** 층의 음악 학습 도구를 나타내는 장식. 진행 상태와 상호작용은 기존 버튼이 맡는다. */
+function FloorTitle({ floor }: { floor: number }) {
+  return (
+    <div className={styles.floorTitle}>
+      <img className={styles.floorArt} src={ART + FLOOR_ART[floor] + ".webp"} alt="" width={42} height={42} draggable={false} />
+      <h2 id={`fl-${floor}`}>{L[FLOOR_LABEL[floor]].text}</h2>
+    </div>
+  );
+}
+
+function ArchitectureCards() {
+  return (
+    <section className={styles.mapArt} aria-label="시계탑과 태엽 공방 3D 둘러보기">
+      <div className={styles.mapScene}>
+        <img src={ART + "01_clocktower.webp"} alt="" width={110} height={110} loading="lazy" draggable={false} />
+        <ModelInspect model="tower" label="시계탑 3D" className={styles.mapInspect} />
+      </div>
+      <div className={styles.mapScene}>
+        <img src={ART + "02_clockwork_room.webp"} alt="" width={110} height={110} loading="lazy" draggable={false} />
+        <ModelInspect model="workshop" label="태엽 공방 3D" className={styles.mapInspect} />
+      </div>
+    </section>
+  );
+}
 
 /** 눌러서 까닭을 보는 글: 잠긴 판 L-53, 잠긴 복습 L-54 */
 interface Note {
@@ -68,7 +100,7 @@ function ReviewButton({ floor, onLocked }: { floor: number; onLocked: (floor: nu
       aria-label={label}
       onClick={() => (isOpen ? startReview(floor) : onLocked(floor))}
     >
-      {isOpen ? <BellIcon on={bell} size={24} /> : <LockIcon size={18} />}
+      {isOpen ? (bell ? <BellIcon on size={24} /> : <PropIcon name="key" size={24} />) : <LockIcon size={18} />}
       <span>{L["L-23"].text}</span>
     </button>
   );
@@ -106,11 +138,12 @@ export function Tower() {
   const topKey = "top";
   return (
     <Shell active="tower">
-      <div className="tower" id="tower">
+      <div className={`tower ${styles.map}`} id="tower">
+        <ArchitectureCards />
         <section className="floor-card topcard" aria-labelledby="fl-6" data-floor={6} ref={targetFloor === 6 ? curRef : undefined}>
           <div className="roof" aria-hidden="true" />
           <div className="floor-head">
-            <h2 id="fl-6">{L[FLOOR_LABEL[6]].text}</h2>
+            <FloorTitle floor={6} />
           </div>
           <div className="stage-row one">
             <StageTile stageKey={topKey} current={target === topKey} wide onLocked={lockedStage} />
@@ -123,7 +156,7 @@ export function Tower() {
           return (
             <section className="floor-card" key={f} aria-labelledby={`fl-${f}`} data-floor={f} ref={targetFloor === f ? curRef : undefined}>
               <div className="floor-head">
-                <h2 id={`fl-${f}`}>{L[FLOOR_LABEL[f]].text}</h2>
+                <FloorTitle floor={f} />
                 <button type="button" className="meet" data-meet={f} disabled={!floorOpen} onClick={() => startMeet(f)}>
                   {L["L-24"].text}
                 </button>

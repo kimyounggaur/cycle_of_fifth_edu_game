@@ -1,0 +1,230 @@
+/* 3D asset surfaces are decorative siblings of the unchanged game controls. */
+.map {
+  background: radial-gradient(ellipse at 50% 0%, #e4eeeb 0%, #f6f1e5 54%, #ebe3d0 100%);
+}
+.mapArt {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+  align-items: stretch;
+  margin: 6px 0 30px;
+}
+.mapScene {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+  padding: 9px;
+  border: 1.5px solid #bcaf8f;
+  border-radius: 18px;
+  box-shadow: 0 4px 8px #4c453725, inset 0 1px #fffeee;
+  background: radial-gradient(ellipse at 50% 35%, #fcfaf2, #dceee5);
+}
+.mapScene img {
+  max-width: 100%;
+  width: min(120px, 100%);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 3px #223d5427);
+}
+.mapInspect {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #9b8350;
+  border-radius: 12px;
+  color: #273c5e;
+  background: #fffdf4;
+  padding: 3px 5px;
+  font-size: 14px;
+}
+.map :global(.floor-card) {
+  border-color: #b7ae98;
+  background: linear-gradient(#fffdf7, #f8f2e6);
+  box-shadow: 0 4px 8px #493e291a, inset 0 1px 0 white;
+  padding: 8px 10px 11px;
+  border-radius: 16px;
+}
+.map :global(.floor-card):has(:global(.stage.next)) {
+  border-color: #bb9755;
+  box-shadow: 0 4px 10px #70562925, inset 0 1px 0 white;
+}
+.map :global(.topcard) {
+  width: 95%;
+  border-color: #aa966d;
+}
+.map :global(.roof) {
+  width: 82px;
+  height: 21px;
+  top: -20px;
+  background: linear-gradient(145deg, #476a99, #21375d 68%, #cca44f 69%);
+}
+.map :global(.floor-head) {
+  margin-bottom: 5px;
+  gap: 6px;
+}
+.floorTitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.floorTitle h2 {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  min-width: 0;
+}
+.floorArt {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  border-radius: 11px;
+  background: radial-gradient(#fffbe9 45%, #ece3c8 100%);
+  box-shadow: inset 0 0 0 1px #bb9f6c38;
+  padding: 3px;
+}
+.map :global(.stage) {
+  border-color: #8495aa;
+  background: linear-gradient(155deg, #fffefa, #eef1ed);
+  box-shadow: 0 2px 2px #263d5614;
+}
+.map :global(.stage.next) {
+  border-color: #9e751b;
+  background: linear-gradient(145deg, #fffbee, #f8eac6);
+  box-shadow: 0 3px 5px #6f521c26;
+}
+.map :global(.stage[aria-disabled="true"]) {
+  background: linear-gradient(#e4e0d5, #dcd8cc);
+  border-color: #c7bfb0;
+  color: #625d53;
+  box-shadow: none;
+}
+.map :global(.stage[aria-disabled="true"] .sn) { color: #625d53; }
+.map :global(.meet:not(:disabled)) {
+  border-color: #516988;
+  background: linear-gradient(#fffdf6, #e7eeee);
+  color: #243957;
+}
+.map :global(.review:not([aria-disabled="true"])) {
+  border-color: #9d854d;
+  background: linear-gradient(#fffdf5, #f0ead8);
+  color: #374668;
+}
+.map :global(.review.gold:not([aria-disabled="true"])) {
+  border-color: #ad842d;
+  background: linear-gradient(#fffbe4, #f5dfa0);
+  color: #574014;
+}
+.map :global(.review[aria-disabled="true"]), .map :global(.meet:disabled) {
+  background: #e4e0d5;
+  border-color: #c7bfb0;
+  color: #625d53;
+}
+.map :global(.floor-note) :is(svg, img) { flex: 0 0 auto; }
+
+/* Keep the 44px playground tab row, adding the on-demand GLB viewer beside it. */
+.playground {
+  background: radial-gradient(ellipse at 50% 30%, #e9eee4, #f6f1e5 60%, #ece4d3 100%);
+}
+.pgHeader {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 55px;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 44px;
+}
+.pgHeader :global(.pg-tabs) { grid-template-columns: .95fr 1.05fr; gap: 5px; }
+.pgHeader :global(.pg-tab) {
+  padding: 0 3px;
+  min-width: 0;
+  font-size: clamp(13px, 4vw, 17px);
+  gap: 2px;
+  color: #29405e;
+  border-color: #8b9eaa;
+  background: linear-gradient(#fffdf5, #e6ebe3);
+  box-shadow: 0 2px 2px #22324c14;
+  white-space: nowrap;
+}
+.pgHeader :global(.pg-tab[aria-selected="true"]) {
+  background: linear-gradient(#3f608d, #243957);
+  border-color: #243957;
+  color: white;
+}
+.pgHeader :global(.pg-tab.off) {
+  background: #e2ded3;
+  border-color: #c8bdac;
+  color: #625d53;
+}
+.pgHeader :global(.pg-tab.off[aria-selected="true"]) {
+  background: #696355;
+  border-color: #696355;
+  color: white;
+}
+.pgAsset {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  object-fit: contain;
+}
+.pgInspect {
+  min-width: 0;
+  width: 55px;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid #9b8350;
+  border-radius: 12px;
+  background: #fffdf4;
+  color: #273c5e;
+  padding: 0 3px;
+  font-size: 13px;
+  gap: 2px;
+}
+.pgInspect svg { width: 12px; height: 12px; }
+.playground :global(.pg-read) {
+  background: radial-gradient(ellipse, #fffdf0, #fffcf400 72%);
+}
+.playground :global(.pg-btn) {
+  background: linear-gradient(#fffdf6, #eaeae2);
+  border-color: #71869f;
+  color: #29405e;
+}
+.playground :global(.pg-btn[aria-pressed="true"]) {
+  border-color: #a2792d;
+  color: #3f3017;
+  background: linear-gradient(#ffefb4, #e9c365);
+}
+.playground :global(.pg-btn.go[aria-pressed="false"]) {
+  color: white;
+  background: linear-gradient(#3f608d, #243957);
+}
+.lockedScene {
+  object-fit: contain;
+  width: min(220px,60%);
+  max-height: 55%;
+  height: auto;
+  filter: saturate(.65) drop-shadow(0 6px 7px #263b442a);
+}
+.meetScene {
+  background: radial-gradient(ellipse at 50% 30%, #e7ede1, transparent 65%);
+}
+.staffScene {
+  object-fit: contain;
+  width: clamp(72px, 24vw, 110px);
+  height: auto;
+  filter: drop-shadow(0 4px 3px #263d5630);
+  flex: 0 1 auto;
+  max-height: 84px;
+  pointer-events: none;
+}
+@media (max-width: 350px) {
+  .floorArt { width: 33px; height: 33px; flex-basis: 33px; }
+  .map :global(.floor-head h2) { font-size: 16px; }
+  .map :global(.meet) { min-width: 64px; padding-inline: 9px; }
+  .pgAsset { width: 19px; height: 19px; flex-basis: 19px; }
+  .pgHeader { grid-template-columns: minmax(0,1fr) 48px; gap: 5px; }
+  .pgInspect { width: 48px; padding: 0 2px; gap: 1px; font-size: 12px; }
+}
+@media (max-height: 490px) { .staffScene { display: none; } }

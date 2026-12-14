@@ -1,0 +1,13 @@
+/* Rendered game props are presentation-only and never intercept the game UI. */
+.prop {
+  display: block;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+.prop image {
+  pointer-events: none;
+}
+.inactive image {
+  filter: grayscale(1);
+  opacity: .68;
+}

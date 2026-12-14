@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- 정적 내보내기에서 사용되는 최적화된 로컬 WebP */
 // 놀이터 (설계서 4-4): 채점 없이 만지는 곳. 종 연주(처음부터 열림)와 한 바퀴 연습(5-2를 마치면 열림).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cutSound, pcOfHour, ringChord, ringNote, ringProgression } from "@/audio";
@@ -9,9 +10,11 @@ import { canPlayLap, useGame } from "@/store/game";
 import { ClockBoard } from "@/ui/ClockBoard";
 import { majorModel } from "@/ui/clockModel";
 import { LockIcon } from "@/ui/icons";
+import { ModelInspect } from "@/ui/ModelInspect";
 import { useReducedMotion } from "@/ui/useReducedMotion";
 import { mj } from "./meetScenes";
 import { Shell } from "./Shell";
+import styles from "./Scenes.module.css";
 
 /** 자리를 차지하는 칸의 크기를 잰다. 앱이 화면 아래의 안전 영역을 쓰든 말든 칸이 받은 만큼만 쓰게 한다 */
 function useBox(): [(el: HTMLElement | null) => (() => void) | void, { w: number; h: number }] {
@@ -173,15 +176,19 @@ export function Playground() {
   const [tab, setTab] = useState<"bells" | "lap">("bells");
   return (
     <Shell active="playground">
-      <div className="pg">
-        <div className="pg-tabs" role="tablist">
-          <button type="button" role="tab" className="pg-tab" data-tab="bells" aria-selected={tab === "bells"} onClick={() => setTab("bells")}>
-            {L["L-25"].text}
-          </button>
-          <button type="button" role="tab" className={`pg-tab${lapOpen ? "" : " off"}`} data-tab="lap" aria-selected={tab === "lap"} onClick={() => setTab("lap")}>
-            {lapOpen ? null : <LockIcon size={16} />}
-            {L["L-26"].text}
-          </button>
+      <div className={`pg ${styles.playground}`}>
+        <div className={styles.pgHeader}>
+          <div className="pg-tabs" role="tablist">
+            <button type="button" role="tab" className="pg-tab" data-tab="bells" aria-selected={tab === "bells"} onClick={() => setTab("bells")}>
+              <img className={styles.pgAsset} src="/assets/odo3d/17_bell_playground.webp" alt="" width={25} height={25} draggable={false} />
+              {L["L-25"].text}
+            </button>
+            <button type="button" role="tab" className={`pg-tab${lapOpen ? "" : " off"}`} data-tab="lap" aria-selected={tab === "lap"} onClick={() => setTab("lap")}>
+              {lapOpen ? <img className={styles.pgAsset} src="/assets/odo3d/15_winding_key.webp" alt="" width={25} height={25} draggable={false} /> : <LockIcon size={16} />}
+              {L["L-26"].text}
+            </button>
+          </div>
+          <ModelInspect model="playground" label="3D" className={styles.pgInspect} />
         </div>
         {tab === "bells" ? (
           <Bells koNames={save.settings.koNames} reduce={reduce} />
@@ -189,7 +196,8 @@ export function Playground() {
           <Lap koNames={save.settings.koNames} reduce={reduce} />
         ) : (
           <div className="pg-lock" data-pg="locked">
-            <LockIcon size={40} />
+            <img className={styles.lockedScene} src="/assets/odo3d/17_bell_playground.webp" alt="" width={220} height={220} draggable={false} />
+            <LockIcon size={32} />
             <p>{L["L-56"].text}</p>
           </div>
         )}

@@ -1,0 +1,123 @@
+/* The decorative 3D render pass does not change exercise layout metrics. */
+.play {
+  background:
+    radial-gradient(ellipse 95% 62% at 48% 47%, #e1eee8 0, #f7f2e700 82%),
+    var(--bg);
+}
+.play :global(.hintbox) {
+  background: linear-gradient(140deg, #fffdf8, #faf2df);
+  border-color: #bda779;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 4px #4036230b;
+}
+.play :global(.btn-main):not(:disabled) {
+  background: linear-gradient(180deg, #3b5290, var(--navy));
+  box-shadow: inset 0 1px 0 #ffffff35, inset 0 -3px 0 #192b5b60;
+}
+.play :global(.opt):not(:global(.good)):not(:global(.bad)):not(:global(.dim)) {
+  background: linear-gradient(180deg, #fffdf9 0%, #f9f1dc 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 #3d2e1020;
+}
+.play :global(.chip):not(:global(.on)):not(:global(.off)) {
+  background: linear-gradient(180deg, #fffdf9 0%, #f9f1dc 100%);
+}
+.play .propChip:global(.chip) {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 1px 7px;
+  line-height: 1;
+  font-size: 14px;
+  min-width: 44px;
+}
+.play .propChip:global(.on) {
+  box-shadow: inset 0 0 0 1px #ffeeb1;
+}
+.signature:global(.sg) {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.signature .sign {
+  position: absolute;
+  z-index: 0;
+  font-size: 22px;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+.signature .tokenArt {
+  position: relative;
+  z-index: 1;
+}
+.signature:global(.on) {
+  background: linear-gradient(180deg, #405b96, var(--navy));
+  border-color: var(--gold-line);
+  box-shadow: inset 0 0 0 1px #ffdf8a;
+}
+.resultScene {
+  background:
+    radial-gradient(ellipse at 50% 30%, #dbe9dc 0%, #f7f2e700 66%),
+    var(--bg);
+}
+.resultCard:global(.res) {
+  width: calc(100% - 24px);
+  padding: 18px 16px 20px;
+  border: 1px solid #c8b88b;
+  border-radius: 26px;
+  background: linear-gradient(160deg, #fffdf8, #f9f0df);
+  box-shadow: 0 10px 24px #473c201b, inset 0 2px 0 #fff;
+}
+.rewardPortrait {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 8px;
+  border: 1px solid #d1b261;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #fff9e5 36%, #e7ead7 100%);
+  box-shadow: inset 0 0 0 4px #fffdf75e;
+}
+.rewardPortrait svg {
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 3px 3px #24304430);
+}
+.resultCard :global(.rstars) svg {
+  filter: drop-shadow(0 3px 2px #4e341b26);
+}
+.resultCard :global(.rstars) svg:not(:global(.on)) {
+  filter: none;
+}
+.resultCard :global(.btn):not(:global(.sec)) {
+  background: linear-gradient(180deg, #41598f, var(--navy));
+  box-shadow: inset 0 1px 0 #ffffff35, inset 0 -3px 0 #192b5b60;
+}
+@media (max-height: 619px) {
+  .resultCard:global(.res) { padding-block: 14px; }
+  .rewardPortrait { width: 62px; height: 62px; margin-bottom: 6px; }
+  .rewardPortrait svg { width: 54px; height: 54px; }
+  .resultCard :global(.rstars) { margin-block: 8px 4px; }
+  .resultCard :global(.rstars) svg { width: 52px; height: 52px; }
+  .resultCard :global(.rbtns) { margin-top: 12px; }
+}
+.book {
+  background: linear-gradient(148deg, #fffaf1, var(--bg));
+}
+.book :global(.nbk-head) {
+  background: linear-gradient(180deg, #fffcf3, #f4e8cc);
+  border-bottom-color: #c8b88b;
+}
+.book :global(.nbk-row):not([aria-disabled="true"]) {
+  background: linear-gradient(180deg, #fffdf8, #faf0da);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 3px #49391c0b;
+}
+.book :global(.nbk-row):not([aria-disabled="true"]) :global(.no) {
+  background: linear-gradient(150deg, #405b96, var(--navy));
+  box-shadow: inset 0 0 0 1px #b99f67;
+}
+.bookHeadArt { margin-right: 5px; }

@@ -11,6 +11,8 @@ import { useGame } from "@/store/game";
 import { ClockBoard } from "@/ui/ClockBoard";
 import { boardSide, screenLayout } from "@/ui/geometry";
 import { Odo } from "@/ui/Odo";
+import { PropIcon } from "@/ui/icons";
+import styles from "./RemasterProps.module.css";
 import { useReducedMotion } from "@/ui/useReducedMotion";
 import { useViewport } from "@/ui/useViewport";
 import { HintBody, Options, ShowLine, Signature } from "./parts";
@@ -89,7 +91,7 @@ export function Play({ run, serial, reduceSetting, koNames }: { run: Run; serial
   const mainDisabled = judged ? false : !canSubmit(run);
 
   return (
-    <div id="play" className={vp.w < 360 ? "narrow" : ""} style={vars} data-compact={s.compact ? "1" : "0"}>
+    <div id="play" className={styles.play + (vp.w < 360 ? " narrow" : "")} style={vars} data-compact={s.compact ? "1" : "0"}>
       <div className="top">
         <button type="button" className="chip" onClick={() => g().askExit(true)}>
           {L["L-13"].text}
@@ -105,10 +107,12 @@ export function Play({ run, serial, reduceSetting, koNames }: { run: Run; serial
         )}
         {stage ? (
           <>
-            <button type="button" className={`chip${lanternOff ? " off" : ""}${run.q.lantern ? " on" : ""}`} aria-pressed={run.q.lantern} aria-disabled={lanternOff ? true : undefined} onClick={() => g().lantern()}>
+            <button type="button" className={`chip ${styles.propChip}${lanternOff ? " off" : ""}${run.q.lantern ? " on" : ""}`} aria-pressed={run.q.lantern} aria-disabled={lanternOff ? true : undefined} onClick={() => g().lantern()}>
+              <PropIcon name="lantern" size={20} inactive={lanternOff && !run.q.lantern} />
               {L["L-12"].text}
             </button>
-            <button type="button" className="chip" onClick={() => g().openNote()}>
+            <button type="button" className={"chip " + styles.propChip} onClick={() => g().openNote()}>
+              <PropIcon name="notebook" size={20} />
               {L["L-14"].text}
             </button>
           </>

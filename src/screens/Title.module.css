@@ -1,65 +1,147 @@
 .start:global(.title-box) {
-  gap: clamp(12px, 3.1dvh, 28px);
-  padding: 14px 12px max(20px, env(safe-area-inset-bottom));
+  gap: clamp(8px, 2.5dvh, 24px);
+  padding: 10px 12px max(14px, env(safe-area-inset-bottom));
   overflow-y: auto;
   justify-content: safe center;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 29%, #fdfaf2 0%, #f5f2e8 55%, #ede5d3 100%);
 }
 .tower {
   flex: none;
-  width: min(100%, 414px, max(134px, calc(89dvh - 170px)));
-  aspect-ratio: 400 / 414;
+  width: min(100%, 414px, max(132px, calc(100dvh - 228px)));
+  aspect-ratio: 1;
   position: relative;
+  isolation: isolate;
 }
-.tower :global(.board) {
+.halo {
   position: absolute;
-  width: 55%;
-  height: auto;
-  top: calc(126 / 414 * 100%);
-  left: 22.5%;
+  z-index: 0;
+  left: 7%;
+  top: 8%;
+  width: 86%;
+  height: 86%;
+  border-radius: 50% 50% 48% 48%;
+  background: radial-gradient(circle at 35% 27%, #f7fdf7 0%, #d8eddd 54%, #a9d3c5 100%);
+  border: 1px solid rgba(84, 145, 125, .25);
+  box-shadow: inset 0 0 0 8px rgba(255,255,255,.45), 0 7px 26px #53716c12;
 }
-.tower :global(.odo) {
+.halo::after {
+  content: "";
   position: absolute;
-  width: 20%;
-  height: auto;
-  right: 8%;
-  bottom: 3.4%;
-  transform: rotate(10deg);
-  filter: drop-shadow(0 2px 0 var(--panel)) drop-shadow(0 -1px 0 var(--panel));
+  inset: 5%;
+  border: 1px dashed #759c905c;
+  border-radius: inherit;
 }
+.ground {
+  position: absolute;
+  z-index: 1;
+  left: 13%;
+  width: 74%;
+  height: 10%;
+  bottom: 2%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #504d5860, #504d5825 48%, transparent 72%);
+}
+.towerArt, .odoArt, .lalaArt {
+  position: absolute;
+  object-fit: contain;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+.towerArt {
+  z-index: 2;
+  width: 96%;
+  left: 2%;
+  bottom: 3%;
+  filter: drop-shadow(0 9px 6px #2c3d5627);
+}
+.odoArt {
+  z-index: 3;
+  width: 31%;
+  left: 1%;
+  bottom: 1%;
+  filter: drop-shadow(0 6px 3px #2c3d5633);
+}
+.lalaArt {
+  z-index: 3;
+  width: 27%;
+  right: 0;
+  bottom: 1.5%;
+  filter: drop-shadow(0 6px 3px #2c3d562b);
+}
+.sparkOne, .sparkTwo, .sparkThree {
+  position: absolute;
+  width: 5.2%;
+  height: 5.2%;
+  background: linear-gradient(135deg, #fff2b5, #d2a135);
+  clip-path: polygon(50% 0, 64% 38%, 100% 50%, 64% 62%, 50% 100%, 36% 62%, 0 50%, 36% 38%);
+  z-index: 1;
+}
+.sparkOne { top: 20%; left: 12%; }
+.sparkTwo { top: 38%; right: 10%; width: 3.8%; height: 3.8%; }
+.sparkThree { top: 55%; left: 6%; width: 3%; height: 3%; }
 .start :global(.hero) h1 {
   margin: 0;
-  font-size: clamp(32px, 10.6vw, 47px);
-  letter-spacing: -.03em;
+  font-size: clamp(30px, 10.2vw, 46px);
+  letter-spacing: -.045em;
+  text-shadow: 0 1px #fff;
 }
 .start :global(.hero) p {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 5px;
+  margin-top: 7px;
   font-size: 17px;
   color: var(--navy);
 }
-.start p::before, .start p::after {
+.start :global(.hero) p::before, .start :global(.hero) p::after {
   content: "";
-  width: 30px;
-  height: 2px;
-  background: var(--gold);
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, #d3a54444, #c08e31);
 }
-.start :global(.btn) {
+.start :global(.hero) p::after { transform: scaleX(-1); }
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   flex: none;
+  width: min(292px, 100%);
+}
+.start .actions :global(.btn) {
+  width: 100%;
+  flex: none;
+  height: 54px;
   display: flex;
   gap: 10px;
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  box-shadow: 0 4px 0 var(--ink);
+  color: white;
+  border: 1px solid #172547;
+  background: linear-gradient(#344d84, #233865);
+  box-shadow: 0 4px 0 #1b2c50, inset 0 1px 0 #ffffff29;
 }
-.start :global(.btn):active {
+.start .actions :global(.btn):active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 2px 0 #1b2c50;
+}
+.inspect {
+  min-height: 44px;
+  width: max-content;
+  min-width: 120px;
+  align-self: center;
+  background: rgba(255,253,246,.76);
+  color: #293d64;
+  border: 1px solid #aa905c;
+  border-radius: 14px;
+  padding-inline: 16px;
+  box-shadow: 0 2px 4px #6b563216;
 }
 @media (max-height: 460px) {
-  .start:global(.title-box) { gap: 8px; padding-block: 8px 14px; }
+  .start:global(.title-box) { gap: 8px; padding-block: 8px 12px; }
   .start :global(.hero) h1 { font-size: 26px; }
   .start :global(.hero) p { font-size: 14px; margin-top: 0; }
 }

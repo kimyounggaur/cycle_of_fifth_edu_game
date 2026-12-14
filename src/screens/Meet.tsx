@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- 정적 내보내기에서 사용되는 최적화된 로컬 WebP */
 // 만나기 화면 (설계서 4-2, 9-1, 부록 C): 시계판(크게), 말 칸, [건너뛰기], 걸음 점. 화면을 누르면 다음 걸음.
 // 채점하지 않는다. 끝나면(건너뛰어도) 그 층을 봤다고 적고, 이어서 판을 연다.
 import { useEffect, useMemo, useState } from "react";
@@ -17,6 +18,7 @@ import { useViewport } from "@/ui/useViewport";
 import { sceneOf, staffCaption } from "./meetScenes";
 import type { Frame, Sound } from "./meetScenes";
 import { HintBody } from "./parts";
+import styles from "./Scenes.module.css";
 
 function playSound(s: Sound): void {
   if (s.k === "note") ringNote(s.pc);
@@ -100,7 +102,7 @@ export function Meet({ floor, reduceSetting, koNames }: { floor: number; reduceS
   const skipLabel = L["L-20"].text;
 
   return (
-    <div id="meet" className={vp.w < 360 ? "narrow" : ""} style={vars} data-meet={floor} data-step={step + 1} onClick={advance}>
+    <div id="meet" className={`${vp.w < 360 ? "narrow" : ""} ${styles.meetScene}`} style={vars} data-meet={floor} data-step={step + 1} onClick={advance}>
       <div className="top">
         <button type="button" className="chip" style={last ? { visibility: "hidden" } : undefined} tabIndex={last ? -1 : 0} onClick={stop(finish)}>
           {skipLabel}
@@ -118,6 +120,7 @@ export function Meet({ floor, reduceSetting, koNames }: { floor: number; reduceS
       <div className="stagebox">
         {lk.view === "staff" ? (
           <div className="mstaff">
+            <img className={styles.staffScene} src="/assets/odo3d/02_clockwork_room.webp" alt="" width={100} height={100} draggable={false} />
             <Staff sig={lk.sig} height={staffH} scale={staffScale} letters reserve={7} />
             <div className="stcap" aria-live="polite">
               {staffCaption(lk.sig)}

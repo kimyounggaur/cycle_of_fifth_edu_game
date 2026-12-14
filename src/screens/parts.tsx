@@ -7,6 +7,8 @@ import type { HintText, Run } from "@/game/run";
 import { currentItem, isJudged } from "@/game/run";
 import { KeyboardStrip } from "@/ui/KeyboardStrip";
 import { Staff } from "@/ui/Staff";
+import { PropIcon } from "@/ui/icons";
+import styles from "./RemasterProps.module.css";
 
 const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
 
@@ -88,11 +90,13 @@ export function Signature({
   return (
     <div className="sig">
       <div className="sgrow">
-        <button type="button" className={`sg${s.sharp === true ? " on" : ""}`} disabled={judged} aria-pressed={s.sharp === true} onClick={() => onSharp(true)}>
-          {sharpLabel}
+        <button type="button" className={`sg ${styles.signature}${s.sharp === true ? " on" : ""}`} disabled={judged} aria-pressed={s.sharp === true} onClick={() => onSharp(true)}>
+          <span className={styles.sign}>{sharpLabel}</span>
+          <PropIcon name="sharp" className={styles.tokenArt} size={34} />
         </button>
-        <button type="button" className={`sg${s.sharp === false ? " on" : ""}`} disabled={judged} aria-pressed={s.sharp === false} onClick={() => onSharp(false)}>
-          {flatLabel}
+        <button type="button" className={`sg ${styles.signature}${s.sharp === false ? " on" : ""}`} disabled={judged} aria-pressed={s.sharp === false} onClick={() => onSharp(false)}>
+          <span className={styles.sign}>{flatLabel}</span>
+          <PropIcon name="flat" className={styles.tokenArt} size={34} />
         </button>
         <div className="sgcur ph-none" aria-live="polite" aria-label="고른 조표">
           {cur}

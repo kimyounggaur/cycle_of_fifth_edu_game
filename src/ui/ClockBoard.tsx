@@ -46,6 +46,81 @@ export interface ClockBoardProps {
 
 const NONE: ClockMarks = {};
 const SMALL_RATIO = 0.72;
+const SPRITES = "/assets/odo3d/sprites";
+
+/**
+ * Pivoted renders from the original 3D models. The crop is expressed in source
+ * canvas coordinates, independent of the optimized WebP resolution. An SVG
+ * viewport clips the transparent padding so hit-boxes and focus rings keep
+ * the dimensions specified by geometry.ts.
+ */
+function Sprite({ name, x, y, width, height, crop, opacity = 1 }: {
+  name: string; x: number; y: number; width: number; height: number;
+  crop?: [number, number, number, number]; opacity?: number;
+}) {
+  const href = `${SPRITES}/${name}.webp`;
+  if (!crop) {
+    return (
+      <image href={href} x={f(x)} y={f(y)} width={f(width)} height={f(height)} preserveAspectRatio="none" opacity={opacity} pointerEvents="none" aria-hidden="true" />
+    );
+  }
+  const canvas = 1024;
+  return (
+    <svg x={f(x)} y={f(y)} width={f(width)} height={f(height)} viewBox={crop.join(" ")} preserveAspectRatio="none" overflow="hidden" pointerEvents="none" aria-hidden="true">
+      <image href={href} width={canvas} height={canvas} preserveAspectRatio="none" opacity={opacity} pointerEvents="none" />
+    </svg>
+  );
+}
+
+/** The circular artwork sits inside the existing SVG plate, never its label. */
+function TileSprite({ x, y, r, white, opacity }: { x: number; y: number; r: number; white: boolean; opacity?: number }) {
+  return (
+    <image href={white ? "/assets/odo3d/08_ivory_note_tile.webp" : "/assets/odo3d/09_ebony_note_tile.webp"}
+      x={f(x - r)} y={f(y - r)} width={f(2 * r)} height={f(2 * r)}
+      preserveAspectRatio="none" opacity={opacity ?? 1} pointerEvents="none" aria-hidden="true" />
+  );
+}
+
+/** Solid rendered major hand, anchored at the source image's (512, 512). */
+function MajorHand({ m }: { m: Metrics }) {
+  const { cx, cy, handLen } = m;
+  const length = Math.max(1, handLen);
+  const wing = Math.min(12, Math.max(7, length * .13));
+  const sy = length / 234;
+  const sx = wing / 34.5;
+  return (
+    <g pointerEvents="none" aria-hidden="true">
+      {/* A simple silhouette survives a failed image request. */}
+      <path d={`M${f(cx)} ${f(cy - length)}L${f(cx - wing * .84)} ${f(cy - length * .67)}H${f(cx - wing * .29)}V${f(cy + 3)}H${f(cx + wing * .29)}V${f(cy - length * .67)}H${f(cx + wing * .84)}Z`} fill={C.navy} />
+      <circle cx={cx} cy={cy} r={4.5} fill={C.navy} />
+      <Sprite name="major_hand_pivot" crop={[472, 272, 80, 272]}
+        x={cx - 40 * sx} y={cy - 240 * sy} width={80 * sx} height={272 * sy} />
+    </g>
+  );
+}
+
+/**
+ * Ring and stem use separate crops of the SAME rendered minor hand. The ring
+ * stays circular/readable at every screen size while the stem adapts to the
+ * existing .72-radius tip position.
+ */
+function MinorHand({ cx, cy, tip, ring, accent }: { cx: number; cy: number; tip: number; ring: number; accent?: boolean }) {
+  const start = tip + ring * .73;
+  const sy = Math.max(.035, (cy - start) / 115);
+  const sx = Math.min(.32, ring / 26);
+  const outer = ring * 1.16;
+  return (
+    <g pointerEvents="none" aria-hidden="true">
+      <path d={`M${f(cx)} ${f(cy + 4)}L${f(cx)} ${f(tip + ring * .8)}`} stroke={C.small} strokeWidth={3.3} strokeLinecap="round" />
+      <Sprite name="minor_hand_pivot" crop={[480, 397, 64, 143]}
+        x={cx - 32 * sx} y={start} width={64 * sx} height={143 * sy} />
+      {accent ? <circle cx={cx} cy={tip} r={ring + 3.5} fill="none" stroke={C.small} strokeWidth={1.5} /> : null}
+      <circle cx={cx} cy={tip} r={ring * .84} fill={accent ? C.gold : C.panel} stroke={C.small} strokeWidth={1.4} />
+      <Sprite name="minor_hand_pivot" crop={[480, 338, 64, 64]}
+        x={cx - outer} y={tip - outer} width={2 * outer} height={2 * outer} />
+    </g>
+  );
+}
 
 /** 두 자리 사이의 짧은 쪽 칸 수 (−5 ~ +6) */
 function shortest(from: number, to: number): number {
@@ -111,13 +186,24 @@ function Badge(props: { x: number; y: number; r: number; fill: string; text?: st
 
 function FanShape({ m }: { m: Metrics }) {
   const Ri = m.Rc - m.r - 3;
-  const Ro = m.Rc + m.r + 3;
+  // The brass bezel stays visible outside the translucent fan.
+  const Ro = Math.max(Ri + 2, m.B / 2 - Math.max(5, m.B * .035));
   const p0 = polar(m, -0.5, Ro);
   const p1 = polar(m, 6.5, Ro);
   const p2 = polar(m, 6.5, Ri);
   const p3 = polar(m, -0.5, Ri);
   const d = `M${f(p0[0])} ${f(p0[1])}A${f(Ro)} ${f(Ro)} 0 1 1 ${f(p1[0])} ${f(p1[1])}L${f(p2[0])} ${f(p2[1])}A${f(Ri)} ${f(Ri)} 0 1 0 ${f(p3[0])} ${f(p3[1])}Z`;
-  return <path d={d} fill={C.fan} stroke={C.fanLine} strokeWidth={2} strokeLinejoin="round" />;
+  // The original fan covers the seven note plates; the model's relief band
+  // follows the inner edge and keeps the solfege labels legible on top.
+  const radius = Math.max(1, m.Rc - m.r - 1);
+  const scale = radius / 267;
+  return (
+    <g pointerEvents="none" aria-hidden="true">
+      <path d={d} fill={C.fan} fillOpacity={0.84} stroke={C.fanLine} strokeWidth={1.5} strokeLinejoin="round" />
+      <Sprite name="fan_arc_pivot" crop={[436, 239, 349, 547]}
+        x={m.cx - 76 * scale} y={m.cy - 273 * scale} width={349 * scale} height={547 * scale} />
+    </g>
+  );
 }
 
 function DirectionArrow({ m, from, to }: { m: Metrics; from: Hour; to: Hour }) {
@@ -267,14 +353,17 @@ export function ClockBoard(props: ClockBoardProps) {
     if (isGone) {
       return (
         <g key={h} {...common} aria-label={`${aria}, 빈자리`}>
-          <circle cx={f(x)} cy={f(y)} r={f(r)} fill="rgba(255,253,246,.01)" stroke={C.soft} strokeWidth={1.5} strokeDasharray="4 4" />
+          <circle cx={f(x)} cy={f(y)} r={f(r)} fill="rgba(255,253,246,.37)" stroke={C.soft} strokeWidth={1.5} strokeDasharray="4 4" />
+          <circle cx={f(x)} cy={f(y)} r={f(Math.max(0, r - 3))} fill="none" stroke="#62431B" strokeOpacity=".12" strokeWidth={2} pointerEvents="none" />
         </g>
       );
     }
     if (has(model.ask, h)) {
       return (
         <g key={h} {...common} aria-label={`${aria}, 물음표`}>
-          <circle cx={f(x)} cy={f(y)} r={f(r)} fill={C.gold} stroke={C.navy} strokeWidth={2.5} strokeDasharray="5 4" />
+          <circle cx={f(x)} cy={f(y)} r={f(r)} fill={C.gold} />
+          <TileSprite x={x} y={y} r={r} white opacity={0.38} />
+          <circle cx={f(x)} cy={f(y)} r={f(r)} fill="rgba(242,193,78,.38)" stroke={C.navy} strokeWidth={2.5} strokeDasharray="5 4" pointerEvents="none" />
           <text className="nm" x={f(x)} y={f(y)} fontSize={f(m.nameFont * 1.15)} fill={C.ink} textAnchor="middle" dy=".36em">
             ?
           </text>
@@ -321,18 +410,16 @@ export function ClockBoard(props: ClockBoardProps) {
         ) : isLit ? (
           <g className="plate-light">
             {isLitMajor ? <circle cx={f(x)} cy={f(y)} r={f(r + 2.75 + (isLitMinor ? 4 : 0))} fill="none" stroke={C.navy} strokeWidth={1.5} /> : null}
-            <circle cx={f(x)} cy={f(y)} r={f(r)} fill={face} stroke={isLitMajor ? C.gold : C.small} strokeWidth={4} />
+            <circle cx={f(x)} cy={f(y)} r={f(r)} fill={face} />
+            <TileSprite x={x} y={y} r={r} white={white || model.night} />
+            <circle cx={f(x)} cy={f(y)} r={f(r)} fill="none" stroke={isLitMajor ? C.gold : C.small} strokeWidth={4} pointerEvents="none" />
             {isLitMajor && isLitMinor ? <circle cx={f(x)} cy={f(y)} r={f(r + 4)} fill="none" stroke={C.small} strokeWidth={3} /> : null}
           </g>
         ) : (
-          <circle
-            cx={f(x)}
-            cy={f(y)}
-            r={f(r)}
-            fill={face}
-            stroke={C.ink}
-            strokeWidth={1.5}
-          />
+          <>
+            <circle cx={f(x)} cy={f(y)} r={f(r)} fill={face} stroke={C.ink} strokeWidth={1.5} />
+            <TileSprite x={x} y={y} r={r} white={white} />
+          </>
         )}
         {off ? null : <PlateNames names={names} x={x} y={y} ink={ink} m={m} />}
         {selRing}
@@ -375,6 +462,7 @@ export function ClockBoard(props: ClockBoardProps) {
       aria-label="시계판"
     >
       <circle cx={cx} cy={cy} r={f(B / 2 - 1)} fill={C.panel} stroke="rgba(38,40,59,.16)" strokeWidth={2} />
+      <Sprite name="dial_surface" x={1} y={1} width={B - 2} height={B - 2} />
 
       {model.fanStart !== null ? (
         <RotGroup hour={model.fanStart} cx={cx} cy={cy} label={`부채 ${htxt(model.fanStart)}부터 ${htxt(model.fanStart + 6)}까지`} popIn={appear} reduce={reduceMotion}>
@@ -392,9 +480,7 @@ export function ClockBoard(props: ClockBoardProps) {
 
       {model.small !== null ? (
         <RotGroup hour={model.small} cx={cx} cy={cy} label={model.smallAria} popIn={appear} reduce={reduceMotion}>
-          <path d={`M${f(cx)} ${f(cy + 7)}L${f(cx)} ${smallTip + 6}`} stroke={C.small} strokeWidth={5} strokeLinecap="round" />
-          {model.accentMinor ? <circle cx={cx} cy={smallTip} r={ring + 3.5} fill="none" stroke={C.small} strokeWidth={1.5} /> : null}
-          <circle cx={cx} cy={smallTip} r={ring} fill={model.accentMinor ? C.gold : C.panel} stroke={C.small} strokeWidth={3.5} />
+          <MinorHand cx={cx} cy={cy} tip={smallTip} ring={ring} accent={model.accentMinor} />
           {props.showLala ? (
             <g transform={`translate(${f(cx - ring)} ${f(smallTip - ring)})`} pointerEvents="none">
               <g className="rot" style={{ transformOrigin: `${ring}px ${ring}px`, transform: "rotate(var(--upright))", transition: reduceMotion ? "none" : undefined }}>
@@ -406,11 +492,9 @@ export function ClockBoard(props: ClockBoardProps) {
       ) : null}
       {model.hand !== null ? (
         <RotGroup hour={model.hand} cx={cx} cy={cy} label={model.handAria} popIn={appear} reduce={reduceMotion}>
-          <path d={`M${f(cx)} ${f(cy + 9)}L${f(cx)} ${f(cy - handLen + 12)}`} stroke={C.navy} strokeWidth={6} strokeLinecap="round" />
-          <path d={`M${f(cx)} ${f(cy - handLen)}L${f(cx - 9)} ${f(cy - handLen + 17)}L${f(cx + 9)} ${f(cy - handLen + 17)}Z`} fill={C.navy} />
+          <MajorHand m={m} />
         </RotGroup>
       ) : null}
-      {model.hand !== null || model.small !== null ? <circle cx={f(cx)} cy={f(cy)} r={8} fill={C.navy} stroke={C.panel} strokeWidth={2} pointerEvents="none" /> : null}
 
       <CenterLabel m={m} model={model} koNames={koNames} />
 
@@ -433,6 +517,7 @@ export function ClockBoard(props: ClockBoardProps) {
                 aria-label={`떨어진 숫자판 ${tp.names[0]}`}
               >
                 <circle cx={f(p[0])} cy={f(p[1])} r={f(rt)} fill={white ? C.white : C.ink} stroke={C.ink} strokeWidth={1.5} />
+                <TileSprite x={p[0]} y={p[1]} r={rt} white={white} />
                 <text className="nm" x={f(p[0])} y={f(p[1] - (two ? 0.18 * rt : 0))} fontSize={f(fs2)} fill={ink} textAnchor="middle" dy=".36em">
                   {tp.names[0]}
                 </text>
